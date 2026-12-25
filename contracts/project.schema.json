@@ -4,6 +4,7 @@
   "required": ["op"],
   "properties": {
     "op": { "enum": ["list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock", "mix.calculate", "mix.export"] },
+    "request_id": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$" },
     "scope": { "enum": ["plate", "all", "events"] },
     "plate": { "type": "integer", "minimum": 1 },
     "source": { "type": "integer", "minimum": 0 },

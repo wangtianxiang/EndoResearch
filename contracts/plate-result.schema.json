@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "oneOf": [
+    {
+      "required": ["object_id", "revision", "rows", "cols", "wells", "locked", "warnings", "artifact_refs"],
+      "additionalProperties": false,
+      "properties": {
+        "object_id": { "type": "string" },
+        "revision": { "type": "integer", "minimum": 1 },
+        "rows": { "type": "integer", "minimum": 1 },
+        "cols": { "type": "integer", "minimum": 1 },
+        "wells": {
+          "type": "array",
+          "items": {
+            "type": ["array", "null"], "minItems": 2, "maxItems": 2,
+            "prefixItems": [{ "type": "string", "format": "uuid" }, { "type": "integer", "minimum": 1 }]
+          }
+        },
+        "locked": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "warnings": { "type": "array" },
+        "artifact_refs": { "type": "array" }
+      }
+    },
+    {
+      "required": ["error", "field", "message", "retryable"],
+      "additionalProperties": false,
+      "properties": {
+        "error": { "type": "string" },
+        "field": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" },
+        "revision": { "type": "integer", "minimum": 1 }
+      }
+    }
+  ]
+}

@@ -14,7 +14,8 @@ type Request =
   | ({ op: "save"; id: string; revision: number } & Fields);
 
 async function call<T>(payload: Request): Promise<T> {
-  const result = JSON.parse(await invoke<string>("project", { request: JSON.stringify(payload) }));
+  const request = payload.op === "plate.swap" ? { ...payload, request_id: crypto.randomUUID() } : payload;
+  const result = JSON.parse(await invoke<string>("project", { request: JSON.stringify(request) }));
   if (result.error) throw new Error(result.error);
   return result;
 }

@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from . import mix, plates
+from . import mix, plate_tools, plates
 from .design import check_shape, defaults, generate
 
 
@@ -89,7 +89,7 @@ def create(root, request):
         raise
 
 
-def open_project(root, request, *, summary=False):
+def open_project(root, request, *, summary=False, scoped=False):
     key = request["id"]
     if not valid_id(key):
         raise ValueError
@@ -99,7 +99,7 @@ def open_project(root, request, *, summary=False):
         safe(folder / (path.name + suffix))
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError
-    mode = "ro" if summary else "rw"
+    mode = "ro" if summary or (scoped and request["op"] == "open") else "rw"
     with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)) as db, db:
         db.execute("PRAGMA trusted_schema=OFF")
         version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -110,6 +110,8 @@ def open_project(root, request, *, summary=False):
             if not row:
                 raise ValueError
             return dict(id=key, title=text(row[0], 100))
+        if version < 4 and scoped:
+            return plate_tools.error("MIGRATION_REQUIRED", "project_id", "Upgrade the project first")
         if version < 4:
             if db.execute("SELECT id FROM project").fetchone() != (key,):
                 raise ValueError
@@ -132,6 +134,13 @@ def open_project(root, request, *, summary=False):
         if op == "open":
             return current
         revision = current["revision"]
+        signature = None
+        if op == "plate.swap" and "request_id" in request:
+            signature = plate_tools.register_swap(db, request, scoped)
+            if isinstance(signature, dict):
+                return signature
+            if isinstance(signature, int):
+                return snapshot(db, key, signature)
         if type(request["revision"]) is not int or request["revision"] != revision:
             raise Conflict(current)
         if op in ("mix.calculate", "mix.export"):
@@ -147,7 +156,18 @@ def open_project(root, request, *, summary=False):
             saved, parent = history_state(db, previous)
         elif op in ("plate.arrange", "plate.lock", "plate.swap"):
             data = current
+            if scoped:
+                layout = current["layout"]
+                if not layout:
+                    raise ValueError
+                args = request["args"]
+                plate = request["object_id"]
+                request["source"] = plate_tools.position(layout, plate, args["from"])
+                request["target"] = plate_tools.position(layout, args.get("target_plate", plate), args["to"])
             saved = json.dumps(plates.change(current, request))
+            if signature is not None:
+                db.execute("INSERT INTO plate_moves(revision, request_id, parameters) VALUES(?,?,?)",
+                           (revision + 1, request["request_id"], signature))
         elif op == "save":
             data = request
         elif op == "index_raw":
@@ -200,3 +220,19 @@ def handle(root, request):
         return {"error": "STALE_REVISION", "current": error.current}
     except (ValueError, KeyError, TypeError, OSError, sqlite3.Error, OverflowError):
         return {"error": "PROJECT_ERROR"}
+
+def call_tool(root, grant, payload):
+    """Transport-independent interface. Authority comes from the host only."""
+    try:
+        request = plate_tools.translate(grant, payload)
+        if "error" in request:
+            return request
+        project = open_project(safe(root), request, scoped=True)
+        if "error" in project:
+            return project
+        return plate_tools.view(project, request)
+    except Conflict as conflict:
+        return plate_tools.error("STALE_REVISION", "expected_revision", "Refresh the plate",
+                                 revision=conflict.current["revision"])
+    except (ValueError, KeyError, TypeError, OSError, sqlite3.Error, OverflowError):
+        return plate_tools.error("INVALID_REQUEST", "tool", "Check the project and plate arguments")

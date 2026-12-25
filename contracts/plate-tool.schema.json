@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tool", "project_id", "object_id"],
+  "properties": {
+    "tool": { "enum": ["plate_get", "plate_move"] },
+    "project_id": { "type": "string", "format": "uuid" },
+    "object_id": { "$ref": "#/$defs/plate" },
+    "expected_revision": { "type": "integer", "minimum": 1 },
+    "request_id": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$" },
+    "args": {
+      "type": "object",
+      "required": ["mode", "from", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "const": "swap" },
+        "from": { "$ref": "#/$defs/well" },
+        "to": { "$ref": "#/$defs/well" },
+        "target_plate": { "$ref": "#/$defs/plate" }
+      }
+    }
+  },
+  "if": { "properties": { "tool": { "const": "plate_move" } } },
+  "then": { "required": ["expected_revision", "request_id", "args"] },
+  "else": { "maxProperties": 3 },
+  "$defs": {
+    "plate": { "type": "string", "pattern": "^plate(0[1-9]|[1-9][0-9]{1,3})$" },
+    "well": { "type": "string", "pattern": "^[A-H][1-9][0-9]?$" }
+  }
+}

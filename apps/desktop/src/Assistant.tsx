@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { call, ServiceError } from "./service";
 
 type Message = { thread: string; message_id: string; prompt: string; reply: string; object: string;
@@ -13,6 +13,12 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
   id: string; revision: number; prompt: string; locked: boolean; workbench: () => void;
   panel: boolean; toggle: () => void;
 }) {
+  const [provider, pick] = useState("offline");
+  const [scope, share] = useState("none");
+  const [consent, review] = useState("");
+  const [pending, sending] = useState("");
+  const current = useRef("");
+  const ticket = JSON.stringify([provider, scope, revision, prompt]);
   const [messages, history] = useState<Message[]>([]);
   const [thread, choose] = useState(() => crypto.randomUUID() as string);
   const [proposal, propose] = useState<Proposal>();
@@ -35,13 +41,42 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
   const invoke = (payload: Payload, approved = false) =>
     call<Result>({ op: "assistant.tool", id, payload, approved });
 
-  async function record(reply: string, object: string, version: number, text: string) {
+  async function record(reply: string, object: string, version: number, text: string, source = "离线模拟") {
     const message_id = crypto.randomUUID();
-    const message = { thread, prompt: text, reply, object, revision: version, provider: "离线模拟" };
+    const message = { thread, prompt: text, reply, object, revision: version, provider: source };
     await call({ op: "assistant.note", id, message_id, message });
     history(old => [...old, { ...message, message_id }]);
     note("");
   }
+  async function cancel() {
+    const message_id = current.current;
+    current.current = "";
+    note("正在取消，已发送的内容无法撤回。");
+    try { await call({ op: "assistant.cancel", id, message_id }); }
+    catch { note("取消请求未送达，已停止接收回复。"); }
+  }
+
+  async function send() {
+    const message_id = crypto.randomUUID();
+    current.current = message_id;
+    sending(message_id);
+    review("");
+    wait(true);
+    note("等待模型回复…");
+    try {
+      const result = await call<{ reply: string; object: string }>({ op: "assistant.model",
+        id, revision, provider, scope_model: scope, prompt, message_id, consent: consent === ticket });
+      if (current.current === message_id) await record(result.reply, result.object, revision, prompt, provider);
+    } catch (e) {
+      note(e instanceof ServiceError && e.detail ? e.detail : "请求未完成，请检查连接。");
+    } finally {
+      if (!current.current) note("已停止接收，已发送的内容无法撤回。");
+      current.current = "";
+      sending("");
+      wait(false);
+    }
+  }
+
   async function plan() {
     wait(true);
     note("正在读取项目…");
@@ -106,7 +141,23 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
       <article key={m.message_id}><b>{m.prompt}</b><p>{m.reply}</p>
         <small>{m.provider} · {m.object} · 修订 {m.revision}{m.revision !== revision && " · 有新版本"}</small>
       </article>)}</div>
-    <fieldset className="design" disabled={busy || !!proposal}>
+    <label>提供方<select aria-label="提供方" disabled={busy || !!proposal} value={provider}
+      onChange={e => { pick(e.target.value); review(""); note(""); }}>
+      <option value="offline">离线模拟</option><option value="codex">Codex App Server</option>
+      <option value="deepseek">DeepSeek</option></select></label>
+    {provider !== "offline" ? <div className="design">
+      <label>允许发送的项目数据<select value={scope} disabled={busy}
+        onChange={e => { share(e.target.value); review(""); }}>
+        <option value="none">仅本次问题</option><option value="sample_list">本次问题与独立样本总数</option>
+        <option value="project_open">本次问题与培养板总数</option></select></label>
+      <p>将向 {provider === "codex" ? "OpenAI" : "DeepSeek"} 发送上方问题全文。不会附加历史或原始文件。
+        仅在模型请求时回传所选数量。请勿输入密钥或可识别个人信息。</p>
+      <label className="check"><input type="checkbox" disabled={busy || locked || !prompt.trim()}
+        checked={ticket === consent} onChange={e => review(e.target.checked ? ticket : "")} />确认本次发送范围</label>
+      {pending ? <button onClick={() => void cancel()}>停止请求</button> :
+        <button className="primary" disabled={busy || locked || ticket !== consent || !prompt.trim()}
+          onClick={() => void send()}>发送本次问题</button>}
+    </div> : <fieldset className="design" disabled={busy || !!proposal}>
       <legend>离线模拟 · 选择示例操作</legend>
       <div className="parameters">
         <label>工具<select aria-label="工具" value={task} onChange={e => select(e.target.value)}>
@@ -119,7 +170,7 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
           <label>终点孔<input value={target} onChange={e => to(e.target.value.toUpperCase())} /></label></>}
       </div>
       <button className="primary" disabled={locked} onClick={() => void plan()}>运行模拟</button>
-    </fieldset>
+    </fieldset>}
     {proposal && <div className="roster">待批准 · 修订 {proposal.revision} · {proposal.label}
       <div className="tools">
         <button disabled={busy || locked || proposal.revision !== revision} onClick={() => void approve(proposal)}>批准此操作</button>

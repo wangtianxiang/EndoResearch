@@ -234,6 +234,9 @@ def open_project(root, request, *, summary=False, scoped=False):
 def handle(root, request):
     try:
         root.mkdir(parents=True, exist_ok=True)
+        if request["op"] in ("assistant.model", "assistant.cancel"):
+            from . import providers
+            return providers.dispatch(root, request)
         if request["op"] == "assistant.tool":
             return assistant.invoke(root, request)
         if request["op"] == "create":

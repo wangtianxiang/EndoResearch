@@ -67,7 +67,7 @@ function App() {
       {assistant ? <section>
         <Bot className="symbol" />
         <h1>研究助手</h1>
-        <p>尚未连接模型。问题草稿不会发送。</p>
+        <p>尚未连接模型。仅在确认发送后才会向所选服务提交问题。</p>
         <label htmlFor="prompt">问题草稿</label>
         <textarea id="prompt" disabled={busy} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
         <small>当前实验 · {name.trim() || "未命名"}</small>

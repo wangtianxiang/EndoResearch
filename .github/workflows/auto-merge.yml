@@ -1,0 +1,68 @@
+name: Native squash auto-merge
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
+
+permissions: {}
+
+concurrency:
+  group: native-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    # Only base-branch workflow code runs here. Never check out or load PR files.
+    if: >-
+      github.repository == 'wangtianxiang/EndoResearch' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'wangtianxiang'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Recheck live eligibility and request native auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          pr=$(gh api "$repo/pulls/$PR_NUMBER")
+          jq -e --arg sha "$EVENT_HEAD" '.state == "open" and .head.sha == $sha' <<<"$pr" >/dev/null || exit 0
+
+          if ! jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .base.repo.full_name == $repo and .head.repo.full_name == $repo and
+            .user.login == "wangtianxiang" and .draft == false and
+            .base.ref == "main" and (.head.ref | test("^(codex|feature)/.+"))
+          ' <<<"$pr" >/dev/null; then
+            # Also handle an enrolled PR being retargeted or converted to draft.
+            if jq -e '.auto_merge.enabled_by.login == "github-actions[bot]"' <<<"$pr" >/dev/null; then
+              gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --disable-auto
+            fi
+            exit 0
+          fi
+
+          # Refuse enrollment until an active main ruleset enforces the gate.
+          rules=$(gh api "$repo/rules/branches/main")
+          if ! jq -e 'any(.[]; .type == "pull_request") and
+            any(.[] | select(.type == "required_status_checks") |
+              .parameters.required_status_checks[]; .context == "CI acceptance")' <<<"$rules" >/dev/null; then
+            echo "::error::Require a pull request and CI acceptance in the active main ruleset."
+            exit 1
+          fi
+          if jq -e '.auto_merge != null' <<<"$pr" >/dev/null; then
+            jq -e '.auto_merge.merge_method == "squash"' <<<"$pr" >/dev/null
+            exit 0
+          fi
+
+          # Request enrollment only. gh pr merge --auto may merge immediately.
+          gh api graphql -f id="$(jq -r .node_id <<<"$pr")" -f sha="$EVENT_HEAD" -f query='
+            mutation($id: ID!, $sha: GitObjectID!) {
+              enablePullRequestAutoMerge(input: {
+                pullRequestId: $id, expectedHeadOid: $sha, mergeMethod: SQUASH
+              }) { pullRequest { number } }
+            }'

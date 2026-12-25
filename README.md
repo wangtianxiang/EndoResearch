@@ -67,3 +67,13 @@ $item = '{"op":"create","title":"Demo"}' | python -m endo.cli $library | Convert
 服务在保存后自动生成清单。组名变化不会改变样本 ID 或顺序。输入不完整时保存草稿并显示校验问题，修正后重新生成清单。撤销会还原上一修订的整个设计。旧版项目在首次打开时备份并升级到数据库版本 3。
 
 命令行 create、open、save 和 undo 的响应包含 [design 草稿](contracts/design.schema.json) 与 roster。修改草稿时保留组 UUID，新增组时分配新的 UUID。save 省略 design 会保留原设计。roster.samples 中每个样本包含 id、group_id 和组内序号 index。roster.errors 为空时还会返回占用孔数 wells、培养板数 plates 和空余孔数 spare。
+
+## GitHub 自动合并配置
+
+首次引入工作流的 PR 需按现有流程审核合并。待 CI 完成后，在 GitHub 仓库设置中配置以下选项。
+
+1. 在 **Rules → Rulesets** 为 `main` 启用 Active 分支规则集。开启 **Require a pull request before merging** 和 **Require status checks to pass**。将 GitHub Actions 提供的 **`CI acceptance`** 设为必需检查，建议要求分支保持最新。不要给自动化账号设置绕过权限。
+2. 在 **General → Pull Requests** 中启用 **Allow squash merging** 和 **Allow auto-merge**。保留现有审核要求。
+3. 自动合并工作流使用 GitHub 托管的令牌，仅处理同仓库作者为 `wangtianxiang`、目标为 `main`、来源分支以 `codex/` 或 `feature/` 开头的非草稿 PR。新建、重新打开、转为可审核、更新提交或编辑 PR 时会重新核对。未检测到上述规则时拒绝启用。它只请求 GitHub 原生 squash 自动合并，不代替审核或直接合并。
+
+统一检查要求 verify、windows 和 Windows 构建与启动测试均成功。失败、取消、跳过或缺失结果均无法通过。桌面构建已启用，删除就绪标记会导致 CI 失败。请保护工作流文件的修改权限，并审核对 CI 和自动合并规则的变更。

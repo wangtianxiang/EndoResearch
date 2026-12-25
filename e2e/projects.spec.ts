@@ -68,6 +68,7 @@ test("design changes, validation and sample identity", async ({ page }) => {
   await page.getByLabel("每组独立样本数 n").fill("7");
   await page.getByLabel("第 1 组名称").fill("更名");
   await expect(page.getByText("3 块培养板")).toBeVisible();
+  await expect(page.locator(".design-diff")).toContainText("每组样本数 6 → 7");
   await expect(page.locator(".samples code")).toHaveCount(28);
   await expect(page.locator(".samples code").first()).toHaveText(first);
   await page.getByText("添加组").click();
@@ -237,7 +238,8 @@ test("PCR design, balance, reload and read-only import preview", async ({ page }
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(760);
 });
 
-test("review before saving a traceable expression run and reopen statistics", async ({ page }) => {
+test("review before saving a traceable expression run and reopen statistics", async ({ page }, info) => {
+  test.slow();
   await page.getByLabel("项目名称").fill("统计");
   await page.getByText("新建项目", { exact: true }).click();
   await page.getByText("qPCR 实验设计与排板").click();
@@ -271,6 +273,39 @@ test("review before saving a traceable expression run and reopen statistics", as
   await page.getByText("保存图形版本", { exact: true }).click();
   await page.getByText("导出图形与源数据").click();
   await expect(page.getByText(/已导出至 exports/)).toBeVisible({ timeout: 15000 });
+  const send = client(info.outputPath("library"));
+  const id = JSON.parse(send('{"op":"list"}')).projects[0].id;
+  const run_id = await page.getByLabel("分析版本").inputValue();
+  const version = page.getByLabel("图形版本");
+  const title = page.getByLabel("图标题");
+  const original = await version.inputValue();
+  await title.fill("Local draft");
+  await version.selectOption("");
+  await expect(title).toHaveValue("T");
+  await version.selectOption(original);
+  await expect(title).toHaveValue("Local draft");
+  const base = { id, revision: 1, run_id };
+  const fig = JSON.parse(send(JSON.stringify({ ...base, op: "figure.list" }))).figures[0];
+  const changed = JSON.parse(send(JSON.stringify({ ...base, op: "figure.update", ...fig,
+    request_id: "external-edit", spec: { ...fig.spec, title: "External" } })));
+  expect(changed.version).toBe(2);
+  await expect(page.getByText("查看最新图形")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("保存图形版本", { exact: true })).toBeDisabled();
+  await page.getByText("查看最新图形").click();
+  await expect(title).toHaveValue("External");
+  await version.selectOption(original);
+  await page.reload();
+  await page.getByText("查看分析历史").click();
+  await page.getByText("科研图与导出").click();
+  await expect(title).toHaveValue("Local draft");
+  await page.getByText("另存为独立图形").click();
+  await expect(version).not.toHaveValue(original);
+  await expect(page.getByText("已保存图形版本 1")).toBeVisible();
+  await expect(title).toHaveValue("Local draft");
+  await title.fill("Temporary");
+  await page.getByText("放弃图形草稿", { exact: true }).click();
+  await page.getByText("确认放弃图形草稿").click();
+  await expect(title).toHaveValue("Local draft");
 });
 
 test("offline assistant approval, cancellation and shared workspace", async ({ page }) => {

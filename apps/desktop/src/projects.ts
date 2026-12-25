@@ -14,7 +14,7 @@ type Request =
   | ({ op: "create"; title: string } & Fields)
   | ({ op: "save"; id: string; revision: number } & Fields);
 
-type Changes = { revision: number; cursor: number };
+type Changes = { revision: number; cursor: number; events: { op: string }[] };
 const conflictMessage = "其他窗口已更新项目。当前草稿保留在本机，自动保存已暂停。";
 
 const recentKey = "endo.recent";
@@ -34,6 +34,19 @@ function changed(project: Project, fields: Fields) {
     JSON.stringify(project.design) !== JSON.stringify(fields.design);
 }
 
+function designChanges(before: Design, after: Design) {
+  const labels: Record<keyof Design, string> = {
+    source: "来源", period: "干预期", batch: "批次", n: "每组样本数", repeats: "技术重复",
+    plate: "板型", volume: "终体积", addition: "加样体积", groups: "分组", mix: "配液设置", qpcr: "检测设置",
+  };
+  return (Object.keys(labels) as (keyof Design)[]).flatMap(key => {
+    const a = before[key], b = after[key];
+    if (JSON.stringify(a) === JSON.stringify(b)) return [];
+    return typeof a === "string" && typeof b === "string"
+      ? [labels[key] + " " + (a || "空") + " → " + (b || "空")] : [labels[key] + "已修改"];
+  }).join("，");
+}
+
 export function useProjects() {
   const desktop = isTauri();
   const [recent, setRecent] = useState(recentIds);
@@ -45,6 +58,7 @@ export function useProjects() {
   const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
   const [conflict, setConflict] = useState<number>();
+  const [difference, describe] = useState("");
   const [syncNote, setSyncNote] = useState("");
   const generation = useRef(0);
   const cursor = useRef({ id: "", after: 0 });
@@ -101,6 +115,7 @@ export function useProjects() {
       cached.current = pending;
       setConflict(undefined);
       setSyncNote("");
+      describe("");
       setProject(item);
       setEntries(old => [{ id: item.id, title: item.title }, ...old.filter(e => e.id !== item.id)]);
       latest.current = next;
@@ -138,7 +153,7 @@ export function useProjects() {
   // A late IPC result must never replace a newer edit, save or project switch.
   useEffect(() => {
     if (!project || busy || saving || conflict) return;
-    const { id, revision } = project;
+    const { id, revision, design } = project;
     if (cursor.current.id !== id) cursor.current = { id, after: 0 };
     let stopped = false;
     let polling = false;
@@ -151,6 +166,9 @@ export function useProjects() {
         const changes = await call<Changes>({ op: "project.changes", id, after: cursor.current.after });
         if (stale()) return;
         cursor.current.after = changes.cursor;
+        if (changes.events.some(e => e.op === "figure.update" || e.op === "figure.create")) {
+          window.dispatchEvent(new Event("endo:figures"));
+        }
         if (changes.revision === revision) {
           setSyncNote(old => old.startsWith("同步失败") ? "" : old);
           return;
@@ -164,6 +182,7 @@ export function useProjects() {
         if (stale()) return;
         const next = { name: updated.name, draft: updated.draft, design: updated.design };
         latest.current = next;
+        describe(designChanges(design, updated.design));
         setProject(updated);
         setFields(next);
         setFailure("");
@@ -196,6 +215,7 @@ export function useProjects() {
       setSaving(true);
       try {
         const item = await call<Project>({ ...fields, op: "save", id: project.id, revision: project.revision });
+        describe(designChanges(project.design, item.design));
         setProject(item);
         if (latest.current !== fields) {
           cache(item.id, latest.current, item.revision);
@@ -215,7 +235,7 @@ export function useProjects() {
   }, [project, fields, saving, busy, failure, dirty, retry, conflict]);
 
   return { desktop, entries, recent, project, fields, edit, select, busy, failure, dirty, saving,
-    syncNote, conflict,
+    difference, syncNote, conflict,
     discard: () => project && select({ op: "open", id: project.id }, true),
     resume: () => { setFailure(""); setRetry(n => n + 1); } };
 }

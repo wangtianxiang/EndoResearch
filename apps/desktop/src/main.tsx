@@ -81,6 +81,7 @@ function App() {
           <button disabled={locked || inFlight} onClick={() => navigate("import-data")}>快捷导入</button>
           <button disabled={locked || inFlight} onClick={() => navigate("saved-results")}>查看分析历史</button>
         </div>}
+        {store.difference && !locked && <p className="design-diff">设计变更 · {store.difference}。已保存的分析与图形保留原始数据。</p>}
         {store.syncNote && !store.conflict && <small aria-live="polite">{store.syncNote}</small>}
         {(failure || store.conflict) && <div role="alert">{failure}
           {store.conflict ? <>

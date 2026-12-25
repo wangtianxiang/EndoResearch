@@ -296,3 +296,22 @@ test("offline assistant approval, cancellation and shared workspace", async ({ p
   await page.getByText("运行模拟").click();
   await expect(page.locator(".conversation")).toContainText(before);
 });
+
+test("switching providers invalidates disclosure consent", async ({ page }) => {
+  await page.getByLabel("项目名称").fill("本地问题");
+  await page.getByText("新建项目", { exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("修订 1");
+  await page.getByText("Agent 模式").click();
+  await page.getByLabel("问题草稿").fill("显示样本总数");
+  await expect(page.getByRole("status")).toContainText("修订 2");
+  await page.getByLabel("提供方").selectOption("codex");
+  const send = page.getByText("发送本次问题", { exact: true });
+  await expect(send).toBeDisabled();
+  await page.getByLabel("确认本次发送范围").check();
+  await expect(send).toBeEnabled();
+  await page.getByLabel("提供方").selectOption("deepseek");
+  await expect(send).toBeDisabled();
+  await page.getByLabel("确认本次发送范围").check();
+  await page.getByLabel("允许发送的项目数据").selectOption("sample_list");
+  await expect(send).toBeDisabled();
+});

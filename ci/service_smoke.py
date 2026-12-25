@@ -1,8 +1,24 @@
 """Call the bundled service without importing any of its modules."""
+import asyncio
 import base64
+from datetime import timedelta
 import json
 import subprocess
 import sys
+
+
+async def check_stats(engine, library, key, run, expected):
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    params = StdioServerParameters(command=engine, args=[library, "--project-id", key, "--mcp"])
+    async with stdio_client(params) as (reader, writer), ClientSession(
+            reader, writer, read_timeout_seconds=timedelta(seconds=30)) as client:
+        await client.initialize()
+        result = await client.call_tool("stats_run", dict(project_id=key, expected_revision=5,
+                                                          method="welch", **run))
+        if result.isError or result.structuredContent["data"] != expected:
+            raise RuntimeError("Bundled MCP and CLI statistics differ")
 
 
 def smoke(engine, library, key):
@@ -27,6 +43,7 @@ def smoke(engine, library, key):
                    sha256=qc["sha256"], reason="Synthetic check", exclude=[])
     run = call("qpcr_analyze", **data, options=options, request_id="review")
     stats = call("stats_run", **run, method="welch")
+    asyncio.run(asyncio.wait_for(check_stats(engine, library, key, run, stats), timeout=90))
     if stats["comparisons"][0]["effect"] != -1:
         raise RuntimeError("Expression statistics failed")
     spec = dict(kind="bar", order=["0", "1"], title="表达量", ylabel="Expression",

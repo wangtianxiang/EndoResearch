@@ -1,0 +1,63 @@
+EndoResearch  |  Windows x64 测试版使用手册
+
+一、安装与校验
+
+从可信的 GitHub Actions 成功构建下载 Windows x64 压缩包，解压后核对
+SHA256SUMS.txt 和安装文件名。可在 PowerShell 中进入解压目录，运行
+  Get-FileHash .\*-setup.exe -Algorithm SHA256
+  Get-AuthenticodeSignature .\*-setup.exe
+本测试版没有代码签名。校验失败或来源不明时请勿运行。不要关闭系统安全防护。
+
+普通工作台需要 Windows x64 和 Microsoft Edge WebView2 Runtime。
+离线设备请预先从 Microsoft 官方渠道安装 WebView2 Evergreen x64 运行时。
+没有该运行时，安装器可能需要联网。运行 setup.exe 按提示安装到当前用户。
+使用已安装的程序无需另装 Python、Node.js 或 Rust。
+如果窗口停在 Loading，请检查 WebView2 和应用目录的读取权限。
+不要单独移动主程序，计算服务与运行库位于同目录的 engine 子目录。
+
+二、开始工作
+
+新建项目后填写实验设计。示例数值只用于展示。独立样本 ID 与技术复孔分开。
+在培养板选择起点与终点并确认交换。锁孔不能直接交换。配液结果请独立核对。
+qPCR 页面支持导入 UTF-8 CSV 和 XLSX 第一张工作表，先核对列、单位与原始行。
+样本名必须能唯一识别实验单位。复核标记、内参和对照组后再保存分析。
+在分析历史中选择检验方法和图形版本。导出的图与 CSV 位于项目的 exports 下。
+项目可能包含敏感研究数据。不要在工单、聊天或公开仓库上传项目文件。
+
+三、助手与独立服务
+
+离线模拟无需外部账号。在线模式仅在明确选择提供方和发送范围后使用。
+外部服务费用及数据处理以相应服务条款为准。不要在问题中输入凭据。
+模型配置、MCP 授权范围和参数契约见公开仓库 README。
+项目库默认目录为
+  %LOCALAPPDATA%\com.wangtianxiang.endoresearch\projects
+退出桌面后，在安装目录打开 PowerShell，使用下列命令验证独立服务
+  $library = Join-Path $env:LOCALAPPDATA 'com.wangtianxiang.endoresearch\projects'
+  $engine = '.\engine\endo\endo.exe'
+  '{"op":"list"}' | & $engine $library
+  $key = Read-Host '输入上一步的项目 UUID'
+  & $engine $library --project-id $key --diagnose
+  & $engine $library --project-id $key --mcp-config
+将生成的只读配置载入受信任的本地 MCP 客户端，核对工具列表和项目摘要。
+仅在确认客户端和项目范围后授权写入。离线测试请勿连接远程模型。
+
+四、升级、备份与卸载
+
+等待状态显示已保存，先解决草稿冲突，再退出所有桌面、CLI 和 MCP 进程。
+复制完整项目库至受保护的独立位置，包含数据库、WAL、原始文件和导出目录。
+升级前验证副本可打开。安装新版后首次打开旧库会先创建 backup-v*.sqlite。
+数据库快照不包含独立的文件目录。回退时请使用完整副本并保留当前版本。
+不要直接覆盖正在运行的数据库。历史和本地缓存未加密。
+
+通过 Windows 设置的“应用 / 已安装的应用”卸载。保留数据时不要选择删除应用数据。
+Windows 凭据管理器中的 EndoResearch/codex 和 EndoResearch/deepseek 需单独移除。
+
+五、干净 Windows 11 离线验收清单
+
+在隔离的 x64 测试账户中使用合成项目，记录系统版本、缩放、安装包哈希和结论。
+预装 WebView2 后断网，确认没有 Python、Node.js、Rust 或开发凭据。
+依次检查安装、窗口启动、创建项目、关闭重开、换孔与撤销、导入、分析和图形导出。
+核对 1366×768、1920×1080 和 125% 缩放，检查中文、焦点、表格滚动和图形字体。
+关闭桌面后执行独立 CLI 和本地 MCP 检查，退出后验证项目目录可备份。
+验证旧项目升级备份和卸载保留数据，重装后确认项目仍可打开。
+托管构建机器上的自动测试不能替代此项验收。

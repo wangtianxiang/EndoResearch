@@ -15,7 +15,7 @@
   },
   "bundle": {
     "active": true,
-    "resources": ["engine/endo/"],
+    "resources": ["engine/endo/", "Windows.txt"],
     "targets": ["nsis"],
     "icon": ["icons/icon.ico"],
     "windows": {

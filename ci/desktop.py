@@ -34,6 +34,7 @@ def build() -> None:
          "--hidden-import", "matplotlib.backends.backend_svg",
          "--hidden-import", "matplotlib.backends.backend_pdf",
          "--collect-submodules", "fontTools.ttLib.tables",
+         "--add-data", str(ROOT / "contracts") + ":contracts", "--copy-metadata", "mcp",
          "--workpath", "out/build", "--specpath", "out",
          "python/endo/cli.py"],
         cwd=ROOT,

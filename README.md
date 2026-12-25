@@ -152,3 +152,19 @@ CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标�
 保存新图或追加版本后，可将相同版本的 SVG、PNG、PDF 和图源 CSV 一起导出至项目 exports 下的独立目录。历史图形绑定原分析版本。编辑旧版时如已有更新版本，请先载入新版。中文显示依赖系统中文字体，建议安装 Microsoft YaHei。
 
 限定工具均传 run_id 和 expected_revision。figure_list、figure_preview 只读。figure_create 和 figure_update 保存 [spec](contracts/figure.schema.json)，后者还需 figure_id 与 version。figure_export 按 figure_id 和 version 导出，返回相对路径。写操作需授权及唯一请求 ID。
+
+## 独立 MCP 与外部 Codex
+
+使用安装目录的 `engine\endo\endo.exe`，可关闭桌面应用。项目库目录包含按项目 UUID 命名的子目录。先用桌面打开一次旧项目完成迁移。以下 PowerShell 示例中的路径和 UUID 请换成已授权的本地项目。源码环境可在 python 目录中用 `python -m endo.cli` 代替打包程序。
+
+```powershell
+$engine = 'C:\Apps\EndoResearch\engine\endo\endo.exe'
+$library = 'D:\Research\projects'
+$key = '00000000-0000-0000-0000-000000000001'
+& $engine $library --project-id $key --diagnose
+& $engine $library --project-id $key --mcp-config
+```
+
+诊断返回修订号、授权状态及注册工具总数。核对配置生成器输出后加入本地 Codex 的 config.toml，重启客户端。配置指向带 `--mcp` 参数的 stdio 子进程。通过客户端的工具列表找到 project_open、plate_get，调用时提供相同的 project_id 和所需对象 ID。服务端返回 structuredContent 与文本摘要，业务错误标记 isError。遇到 STALE_REVISION 时重新读取后再决定。
+
+默认仅列出并允许只读工具。如需写权限，仅在受信任的项目和客户端上为配置生成命令显式追加 `--allow-write`，重启后复查授权。该权限允许修改整个指定项目。不要把未限定 CLI 交给模型。只读权限也可读取项目科研数据，请先确认外部客户端的数据处理范围。本地服务不监听网络端口，远程会话无法自动连接本机进程。

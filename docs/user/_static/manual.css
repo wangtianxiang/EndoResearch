@@ -1,0 +1,12 @@
+html[data-theme="light"] { --pst-color-primary: #08766d; --pst-color-secondary: #175886; }
+html[data-theme="dark"] { --pst-color-primary: #65d9c6; --pst-color-secondary: #9acaff; }
+.bd-article { line-height: 1.85; }
+.bd-article h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); font-weight: 700; }
+.bd-article h2 { font-size: 1.48rem; margin-top: 2.2rem; }
+.bd-article .intro { border-left: .3rem solid var(--pst-color-primary); padding: 1rem 1.3rem; background: var(--pst-color-surface); }
+.intro p:last-child { margin-bottom: 0; }
+.bd-article .routes { margin-top: 1.2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem,100%),1fr)); gap: 1rem; }
+.routes p { padding: 1rem 1.2rem; border: 1px solid var(--pst-color-border); border-radius: .85rem; margin: 0; }
+.routes a { display: block; font-size: 1.13rem; font-weight: 700; margin-bottom: .35rem; }
+.bd-article .guilabel { display: inline-block; max-width: 100%; white-space: normal; }
+.bd-article td p { overflow-wrap: anywhere; }

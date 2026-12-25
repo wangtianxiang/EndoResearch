@@ -1,0 +1,160 @@
+# EndoResearch 开发指南
+
+面向第一次贡献代码的开发者、负责维护接口的工程师，以及在仓库中协作的编程 Agent。先阅读根目录 [AGENTS.md](../AGENTS.md)，再对照 [用户手册](user/index.rst) 确认用户看到的行为。本文描述当前实现。字段以 [JSON Schema](../contracts/) 和可执行测试为准。
+
+## 1. 在本机跑通一条路径
+
+目标平台是 Windows x64。开发和浏览器回归也可以在 Linux 上运行。使用 Python 3.12、Node.js 22 和根目录 package.json 指定的 pnpm 10。以下 PowerShell 命令从仓库根目录执行。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r ci/requirements.txt
+pnpm install --frozen-lockfile
+python ci/check_public.py
+pnpm check
+python -m pytest -q
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Linux 激活命令为 `source .venv/bin/activate`。端到端测试会在 5173 端口启动 Vite，运行前关闭手动预览。已有 Chromium 时可设置 `CHROMIUM_PATH`。单独运行 `pnpm dev:web` 只能看到浏览器草稿界面。Playwright 在浏览器中替换 Tauri IPC，再调用真实 Python CLI，无法证明 WebView2 或安装包正常。
+
+**第一个可验证改动**　例如增加一个只读摘要字段，先写一个失败的合成夹具测试，再改服务返回值、结果契约和展示。运行 `python -m pytest tests/test_tools.py tests/test_protocol.py -q`，接着跑上面的完整检查。不要依赖本机已有项目或在线模型。
+
+## 2. 架构和调用边界
+
+```mermaid
+flowchart TD
+  UI[普通工作台和助手共享编辑器] --> IPC[Tauri project IPC]
+  IPC --> CLI[本地 JSON CLI]
+  CLI --> Host[项目服务 handle]
+  CLI --> Tools[限定工具 call_tool]
+  External[外部 MCP 客户端] --> MCP[独立 stdio Server]
+  MCP --> Tools
+  Host --> Assistant[助手授权与 Provider]
+  Assistant --> Tools
+  Tools --> Core[项目事务与领域模块]
+  Host --> Core
+  Core --> DB[(SQLite 项目库)]
+  Core --> Files[项目导出目录]
+```
+
+| 修改点 | 先读的文件 | 应保持的边界 |
+|---|---|---|
+| 项目窗口、保存和外部变更 | [main.tsx](../apps/desktop/src/main.tsx)、[projects.ts](../apps/desktop/src/projects.ts)、[service.ts](../apps/desktop/src/service.ts) | React 处理输入、选中、焦点、草稿和显示。正式计算留在 Python |
+| 进程与资源路径 | [main.rs](../apps/desktop/src-tauri/src/main.rs)、[cli.py](../python/endo/cli.py) | 宿主决定库路径。IPC 传 UTF-8 JSON，模型不得构造进程参数 |
+| 项目事务、迁移、重放 | [projects.py](../python/endo/projects.py)、[audit.py](../python/endo/audit.py) | 一份项目一个 SQLite 数据库。写入、版本检查和事件记录保持一致 |
+| 工具与协议 | [tools.py](../python/endo/tools.py)、[plate_tools.py](../python/endo/plate_tools.py)、[protocol.py](../python/endo/protocol.py) | 工具注册表声明别名、必填字段、读写和版本要求。MCP 使用官方 Python SDK |
+| 设计与布局 | [design.py](../python/endo/design.py)、[plates.py](../python/endo/plates.py)、[mix.py](../python/endo/mix.py)、[qpcr.py](../python/endo/qpcr.py) | 保留样本身份，坐标只在相应板内有意义 |
+| 导入与结果 | [preview.py](../python/endo/preview.py)、[analysis.py](../python/endo/analysis.py)、[inference.py](../python/endo/inference.py) | 原始字节、摘要、映射、来源、复核决定及分析版本共同追溯 |
+| 输出 | [figures.py](../python/endo/figures.py)、[plate_report.py](../python/endo/plate_report.py) | 图形绑定分析 ID 与版本。导出使用受控相对路径，完整生成后再对外可见 |
+| 对话 | [Assistant.tsx](../apps/desktop/src/Assistant.tsx)、[assistant.py](../python/endo/assistant.py)、[providers.py](../python/endo/providers.py) | 模拟操作与远程问答分开。模型不可执行任意命令、SQL 或文件操作 |
+
+项目服务是一套可由多个进程加载的实现。关闭桌面后 CLI 和 MCP 仍可运行，无需常驻 HTTP 服务。科学计算不依赖模型、网络或凭据。不要把公式、舍入、统计推断或权限判断复制到新客户端。
+
+## 3. 选择 API
+
+### 可信本地入口
+
+宿主管理项目库，使用 [project.schema.json](../contracts/project.schema.json) 的 `op`。例如 `list`、`create`、`open`、`save`、`undo`。创建项目时一并创建实验。不要把这个入口原样暴露给外部 Agent。
+
+下面在临时目录中创建合成项目并读取第一块板。命令在已激活 Python 环境的 PowerShell 中执行。
+
+```powershell
+$library = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+Push-Location python
+try {
+  $p = '{"op":"create","title":"Demo"}' | python -m endo.cli $library | ConvertFrom-Json
+  $id = $p.id
+  $read = @{tool='plate_get'; project_id=$id; object_id='plate01'}
+  $read | ConvertTo-Json -Compress | python -m endo.cli $library --project-id $id
+  python -m endo.cli $library --project-id $id --diagnose
+  python -m endo.cli $library --project-id $id --mcp-config
+} finally { Pop-Location }
+```
+
+检查读取结果包含 `revision`、`rows`、`cols`、`wells` 和 `locked`。诊断结果中的 `registered` 是注册总数。只读会话实际能发现的工具更少。Windows 安装版用安装目录下的 `engine\endo\endo.exe` 代替 `python -m endo.cli`。
+
+### 项目级 CLI 和 MCP
+
+限定 CLI 每次从 stdin 接收一个 JSON 对象，包含 `tool` 和 `project_id`。MCP 使用 `--mcp` 启动 stdio 子进程，客户端先 initialize，再 tools/list，最后 tools/call。下面仅展示调用的 params，实际 UUID 从宿主授权中获取。
+
+```json
+{
+  "name": "plate_get",
+  "arguments": {
+    "project_id": "00000000-0000-0000-0000-000000000001",
+    "object_id": "plate01"
+  }
+}
+```
+
+MCP 的 arguments 不再传 `tool`。客户端读取 `structuredContent` 并检查 `isError`，不要解析文本摘要。stdout 只允许协议帧。服务在 stdio 开始读取前加载统计依赖，避免 Windows 首次统计请求阻塞。远程环境不会自动获得访问本地进程的能力。
+
+### 工具速查
+
+每项使用同一项目 ID。下表“版本读”要求 `expected_revision`。全部写操作还要求 `request_id`、预期修订和宿主授予的写权限。对照 [工具请求](../contracts/tool.schema.json)、[工具响应](../contracts/tool-result.schema.json)、[板请求](../contracts/plate-tool.schema.json) 和 [板响应](../contracts/plate-result.schema.json)。
+
+| 工具 | 权限 | 附加参数或用途 |
+|---|---|---|
+| `project_open`、`project_get_context`、`sample_list` | 读 | 项目摘要、含设计的上下文、样本清单 |
+| `project_changes` | 读 | `after` 为事件游标，按返回的 cursor 继续 |
+| `experiment_update` | 写 | 完整 design。授权范围限已有项目 |
+| `plate_get` | 读 | object_id |
+| `plate_design`、`plate_lock`、`plate_move` | 写 | 分别传 mode、object_id 与 well、object_id 与 args |
+| `mix_calculate`、`mix_export` | 版本读、写 | scope、plate |
+| `plate_export` | 写 | plate，返回 SVG、PDF、CSV 相对路径 |
+| `qpcr_plan` | 版本读 | plate |
+| `qpcr_import`、`qpcr_qc` | 版本读 | file、mapping |
+| `qpcr_analyze` | 写 | file、mapping、options |
+| `analysis_list`、`analysis_get`、`stats_run` | 版本读 | 列出版本、按 run_id 读取、按 run_id 和 method 统计 |
+| `figure_list`、`figure_preview` | 版本读 | run_id，预览另需 spec |
+| `figure_create`、`figure_update`、`figure_export` | 写 | 均需 run_id。创建和更新需 spec，更新和导出需 figure_id 与 version |
+| `raw_index`、`history_undo` | 写 | 核验原始文件、补偿上一项目修订 |
+
+成功返回对象 ID、修订、警告和制品引用。多数结果在 `data` 中，孔板操作直接返回布局。校验失败检查 `error`、`field`、`message`、`retryable`。可信本地接口的错误结构可能不同，不要向外转发完整项目快照。
+
+## 4. 修改数据而不覆盖其他人的工作
+
+1. 从项目服务读取目标对象及当前修订。用宿主启动参数绑定项目和权限。默认只读，`--allow-write` 只给受信任的本地客户端。调用参数不能扩大权限。
+2. 生成一次请求 ID 并与操作参数一起保留。以 `plate_move` 为例，传入 `object_id`、`expected_revision`、`request_id` 和 `args`，服务检查版本和锁孔。操作审计与提交在同一事务内完成。
+3. 丢失回执时先查提交状态。完整重放同一请求应得到原结果；复用 ID 更改参数会返回 `REQUEST_ID_REUSED`。收到 `STALE_REVISION` 后重新读取并让用户检查差异，不自动覆盖新状态。
+4. 项目修订、事件游标和图形版本分别维护。分析、导出或图形事件未必改变项目修订。轮询要消费事件，图形更新另验 version。遇到 `STALE_FIGURE` 保留旧稿，允许查看新版或另存独立副本。
+5. 迁移旧库前先备份。原始数据只读，导入内容不可信，拒绝越界路径、链接逃逸和公式。缺失值不可补零，不静默删除异常，技术重复不可当作独立 n。
+
+## 5. 扩展一个工具或 Agent
+
+- 先写出输入、输出、权限、版本和失败条件。检查现有领域模块能否复用。新增字段同步修改对应的 [设计](../contracts/design.schema.json)、[qPCR](../contracts/qpcr.schema.json)、[分析](../contracts/analysis.schema.json) 或 [图形](../contracts/figure.schema.json) 契约。
+- 在 Python 服务实现行为，再更新 `TOOLS`、`translate`、`view` 以及 `protocol.schemas` 的结果映射。检查 CLI、MCP 和 GUI 用同一合成项目得到一致结果。新增本地写命令还需检查前端请求 ID 生成。
+- 加入内置助手前，按最小权限审查读写白名单。对话中的文本不是授权。只读外部查询、离线模拟和真实 Provider 分别验证。写提议显示对象、修订和具体变化，得到明确批准后再执行。
+- 在线 Provider 需按本次问题、会话、项目修订及范围确认。当前最多两轮、一次指定汇总读取，超时 75 秒。凭据只通过 Windows 凭据管理器获取。会话和日志不要记录密钥；诊断不得泄露原始输入、本地绝对路径或其他项目的内容。
+- 测试成功、输入错误、拒绝授权、旧版本竞争、重复提交、取消、超时及断线。模型回环测试只验证适配器，不能写成已通过真实服务认证。
+
+## 6. 交付与审核规则
+
+| 核对目标 | 对应证据 |
+|---|---|
+| 工具权限、结果结构和重放 | [test_tools.py](../tests/test_tools.py)、[test_plate_tools.py](../tests/test_plate_tools.py) |
+| 真实协议和跨进程一致性 | [test_protocol.py](../tests/test_protocol.py)、[test_transports.py](../tests/test_transports.py) |
+| 助手授权和连接 | [test_assistant.py](../tests/test_assistant.py)、[test_providers.py](../tests/test_providers.py) |
+| 桌面交互和恢复 | [projects.spec.ts](../e2e/projects.spec.ts)、[workspace.spec.ts](../e2e/workspace.spec.ts) |
+| Windows 打包、启动、安装与卸载 | [desktop.py](../ci/desktop.py)、[smoke.ps1](../ci/smoke.ps1)、[install_check.ps1](../ci/install_check.ps1) |
+
+Windows 构建需 Visual Studio 2022 C++ 桌面工具、Windows SDK、Rust stable MSVC、PowerShell 7 和 WebView2。依次运行 `pnpm desktop:build` 和 `pnpm desktop:smoke`。检查 `out/installers/` 中新生成的安装包。安装与卸载自动测试只在一次性托管 Windows runner 上运行。发布判断应分开记录源码测试、打包测试、干净机实测与签名状态。
+
+使用独立任务分支和英文 PR 标题、正文。只暂存明确路径，审查整个差异、依赖和新增资源，执行 `git diff --cached --check` 和 `python ci/check_public.py`。示例仅用合成数据。不得提交个人资料、密钥、本地环境、未发表数据或运行日志。不要直推 main、强推、绕过规则或在特权工作流中执行 PR 的代码。
+
+等待 `verify`、`windows` 和 `CI acceptance` 成功。不得为通过验收而跳过 Windows、删除就绪标记或弱化断言。只有符合仓库规则的非草稿同仓库维护者 PR 可登记原生 squash 自动合并。外部贡献者照常提交 PR 供审核。
+
+## 7. 维护使用手册
+
+使用手册位于 [docs/user](user/)，使用 Sphinx、PyData 和中文分词。网站仅从该目录构建。开发指南保留在 GitHub 上。
+
+```sh
+python -m pip install -r docs/requirements.txt
+python -m sphinx -W --keep-going -b html -d build/doctrees docs/user build/html
+python -m http.server --directory build/html 8000
+```
+
+修改 UI 文字或 API 时核对示例、链接和结果。手册只引用公开资源，严禁将整个仓库复制到静态站点。合入 main 后发布工作流更新 gh-pages 根目录。不要直接编辑生成的 HTML。

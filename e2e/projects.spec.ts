@@ -315,3 +315,55 @@ test("switching providers invalidates disclosure consent", async ({ page }) => {
   await page.getByLabel("允许发送的项目数据").selectOption("sample_list");
   await expect(send).toBeDisabled();
 });
+
+test("conversation consent is single-use and navigation waits for cancellation", async ({ page }) => {
+  await page.getByLabel("项目名称").fill("会话切换");
+  await page.getByText("新建项目", { exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("修订 1");
+  await page.getByText("Agent 模式").click();
+  await page.getByLabel("问题草稿").fill("示例");
+  await expect(page.getByRole("status")).toContainText("修订 2");
+  await page.getByText("运行模拟").click();
+  await expect(page.locator(".conversation article")).toHaveCount(1);
+  await page.getByLabel("提供方").selectOption("codex");
+  const consent = page.getByLabel("确认本次发送范围");
+  const send = page.getByText("发送本次问题", { exact: true });
+  const history = page.getByLabel("会话历史");
+  const first = await history.inputValue();
+  await consent.check();
+  await page.getByText("新会话", { exact: true }).click();
+  await expect(send).toBeDisabled();
+  await expect(page.locator(".conversation article")).toHaveCount(0);
+  await history.selectOption(first);
+  await expect(consent).not.toBeChecked();
+  await page.evaluate(() => {
+    const ipc = Reflect.get(window, "__TAURI_INTERNALS__");
+    const original = ipc.invoke;
+    let release: () => void;
+    ipc.invoke = (cmd: string, args: { request: string }) => {
+      const op = cmd === "project" && JSON.parse(args.request).op;
+      if (op === "assistant.model") return new Promise<string>(resolve => {
+        release = () => resolve(JSON.stringify({ reply: "cancelled reply", object: "none" }));
+      });
+      if (op === "assistant.cancel") {
+        release();
+        return JSON.stringify({ cancelled: true });
+      }
+      return original(cmd, args);
+    };
+  });
+  await consent.check();
+  await send.click();
+  await expect(page.getByText("普通模式")).toBeDisabled();
+  await expect(page.getByText("在工作台打开")).toBeDisabled();
+  await expect(page.getByLabel("打开项目")).toBeDisabled();
+  await expect(page.getByLabel("问题草稿")).toBeDisabled();
+  await page.getByText("停止请求").click();
+  await expect(page.getByText("普通模式")).toBeEnabled();
+  await expect(send).toBeDisabled();
+  await expect(page.locator(".conversation article")).toHaveCount(1);
+  await page.reload();
+  await page.getByText("Agent 模式").click();
+  await expect(page.locator(".conversation article")).toHaveCount(1);
+  await expect(page.locator(".conversation")).not.toContainText("cancelled reply");
+});

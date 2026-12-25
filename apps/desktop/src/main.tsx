@@ -10,6 +10,7 @@ import "./style.css";
 
 function App() {
   const [assistant, setAssistant] = useState(false);
+  const [inFlight, setInFlight] = useState(false);
   const store = useProjects();
   const { project, fields, edit, select, busy, dirty, saving, failure } = store;
   const { name, draft } = fields;
@@ -22,10 +23,10 @@ function App() {
     <header>
       <strong><FlaskConical /> EndoResearch</strong>
       <nav aria-label="工作模式">
-        <button aria-pressed={!assistant} onClick={() => setAssistant(false)}><LayoutGrid />普通模式</button>
+        <button disabled={inFlight} aria-pressed={!assistant} onClick={() => setAssistant(false)}><LayoutGrid />普通模式</button>
         <button aria-pressed={assistant} onClick={() => setAssistant(true)}><Bot />Agent 模式</button>
       </nav>
-      <span><ShieldCheck /> 本地离线</span>
+      <span><ShieldCheck /> 本地项目</span>
     </header>
     <main>
       {store.desktop && <section className="library">
@@ -37,17 +38,17 @@ function App() {
         <div className="row">
           <input aria-label="项目名称" placeholder="项目名称" maxLength={100}
             value={title} onChange={e => setTitle(e.target.value)} />
-          <button className="primary" disabled={!title.trim() || busy || saving || (dirty && !failure)}
+          <button className="primary" disabled={!title.trim() || inFlight || busy || saving || (dirty && !failure)}
             onClick={() => void select({ op: "create", title, ...(project && !failure ? { name: "", draft: "" } : fields) })
               .then(() => { setTitle(""); setConfirmDiscard(false); })}>{(dirty || store.conflict) && failure ? "另存为新项目" : "新建项目"}</button>
         </div>
         <div className="row">
-          <select aria-label="打开项目" disabled={locked || (!project && !!(name || draft))} value=""
+          <select aria-label="打开项目" disabled={inFlight || locked || (!project && !!(name || draft))} value=""
             onChange={e => void select({ op: "open", id: e.target.value })}>
             <option value="" disabled>打开项目（{store.entries.length}）</option>
             {store.entries.map(e => <option key={e.id} value={e.id}>{e.title} · {e.id.slice(0, 8)}</option>)}
           </select>
-          <button disabled={locked || !project || !project.can_undo}
+          <button disabled={inFlight || locked || !project || !project.can_undo}
             onClick={() => project && void select({ op: "undo", id: project.id, revision: project.revision })}>
             撤销上次保存</button>
         </div>
@@ -56,7 +57,7 @@ function App() {
           {store.conflict ? <>
             <p>磁盘修订 {store.conflict}。输入新项目名称可另存草稿，原项目保持不变。</p>
             {confirmDiscard ? <>
-              <button disabled={busy} onClick={() => { setConfirmDiscard(false); void store.discard(); }}>
+              <button disabled={busy || inFlight} onClick={() => { setConfirmDiscard(false); void store.discard(); }}>
                 确认放弃本地草稿</button>
               <button disabled={busy} onClick={() => setConfirmDiscard(false)}>取消</button>
             </> : <button disabled={busy} onClick={() => setConfirmDiscard(true)}>放弃草稿并刷新</button>}
@@ -69,10 +70,10 @@ function App() {
         <h1>研究助手</h1>
         <p>尚未连接模型。仅在确认发送后才会向所选服务提交问题。</p>
         <label htmlFor="prompt">问题草稿</label>
-        <textarea id="prompt" disabled={busy} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
+        <textarea id="prompt" disabled={busy || inFlight} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
         <small>当前实验 · {name.trim() || "未命名"}</small>
         {project && <Assistant key={project.id} id={project.id} revision={project.revision} prompt={draft}
-          locked={locked} panel={panel} toggle={() => showPanel(!panel)} workbench={() => setAssistant(false)} />}
+          busy={inFlight} wait={setInFlight} locked={locked} panel={panel} toggle={() => showPanel(!panel)} workbench={() => setAssistant(false)} />}
       </section> : <section>
         <NotebookPen className="symbol" />
         <h1>实验工作台</h1>
@@ -88,10 +89,10 @@ function App() {
       <div hidden={assistant && !panel}>
       {project && fields.design && <div>
         <Qpcr key={project.id} id={project.id} revision={project.revision} design={fields.design}
-          roster={project.roster} pending={locked} disabled={busy} change={design => edit({ ...fields, design })} />
+          roster={project.roster} pending={locked || inFlight} disabled={busy || inFlight} change={design => edit({ ...fields, design })} />
       </div>}
       {project && project.design && <div hidden={dirty || saving}>
-        <PlateEditor key={project.id} project={project} design={project.design} disabled={locked}
+        <PlateEditor key={project.id} project={project} design={project.design} disabled={locked || inFlight}
           act={action => void select({ ...action, id: project.id, revision: project.revision })} />
       </div>}
       </div>

@@ -1,3 +1,4 @@
+import { call, ServiceError } from "./service";
 import type { Layout, PlateAction } from "./PlateEditor";
 import type { Design, Roster } from "./DesignEditor";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -13,12 +14,8 @@ type Request =
   | ({ op: "create"; title: string } & Fields)
   | ({ op: "save"; id: string; revision: number } & Fields);
 
-async function call<T>(payload: Request): Promise<T> {
-  const request = payload.op === "plate.swap" ? { ...payload, request_id: crypto.randomUUID() } : payload;
-  const result = JSON.parse(await invoke<string>("project", { request: JSON.stringify(request) }));
-  if (result.error) throw new Error(result.error);
-  return result;
-}
+type Changes = { revision: number; cursor: number };
+const conflictMessage = "其他窗口已更新项目。当前草稿保留在本机，自动保存已暂停。";
 
 const lastKey = "endo.last";
 const pendingKey = (id: string) => "endo.pending." + id;
@@ -38,43 +35,66 @@ export function useProjects() {
   const [failure, setFailure] = useState("");
   const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [conflict, setConflict] = useState<number>();
+  const [syncNote, setSyncNote] = useState("");
+  const generation = useRef(0);
+  const cursor = useRef({ id: "", after: 0 });
   const latest = useRef(empty);
+  const cached = useRef<string | null>(null);
+  function cache(id: string, values: Fields, revision: number) {
+    const raw = JSON.stringify({ ...values, revision });
+    localStorage.setItem(pendingKey(id), raw);
+    cached.current = raw;
+  }
+  function clearCache(id: string) {
+    if (cached.current && localStorage.getItem(pendingKey(id)) === cached.current) {
+      localStorage.removeItem(pendingKey(id));
+    }
+    cached.current = null;
+  }
   const dirty = !!project && changed(project, fields);
 
   function edit(next: Fields) {
+    generation.current++;
     latest.current = next;
+    setSyncNote("");
     setFields(next);
     if (project) {
       try {
-        localStorage.setItem(pendingKey(project.id), JSON.stringify({ ...next, revision: project.revision }));
+        cache(project.id, next, conflict ? 0 : project.revision);
       } catch {
         setFailure("草稿缓存失败，请重试保存后再关闭。");
       }
     }
   }
 
-  async function select(request: Exclude<Request, { op: "list" }>) {
+  async function select(request: Exclude<Request, { op: "list" }>, discard = false) {
+    generation.current++;
     setBusy(true);
     setFailure("");
     try {
       const item = await call<Project>(request);
-      const pending = localStorage.getItem(pendingKey(item.id));
+      const pending = request.op === "open" && !discard ? localStorage.getItem(pendingKey(item.id)) : null;
       const restored = pending && JSON.parse(pending);
       const { name, draft } = restored || item;
       const design = restored?.design ?? item.design;
       const next = { name, draft, design: { ...design, mix: design.mix ?? item.design.mix } };
       if (typeof next.name !== "string" || typeof next.draft !== "string") throw new Error();
       localStorage.setItem(lastKey, item.id);
-      if (request.op === "create" && project && dirty) {
-        localStorage.removeItem(pendingKey(project.id));
+      if (project && (discard || request.op === "create")) {
+        clearCache(project.id);
       }
+      cached.current = pending;
+      setConflict(undefined);
+      setSyncNote("");
       setProject(item);
       setEntries(old => [{ id: item.id, title: item.title }, ...old.filter(e => e.id !== item.id)]);
       latest.current = next;
       setFields(next);
       if (restored && restored.revision !== item.revision &&
           changed(item, next)) {
-        setFailure("恢复的草稿与磁盘版本冲突，请另存为新项目。");
+        setConflict(item.revision);
+        setFailure(conflictMessage);
       }
     } catch {
       setFailure("项目操作失败，请检查文件或权限后重试。");
@@ -101,31 +121,87 @@ export function useProjects() {
     void start();
   }, [desktop]);
 
+  // A late IPC result must never replace a newer edit, save or project switch.
   useEffect(() => {
-    if (!project || saving || busy || failure) return;
+    if (!project || busy || saving || conflict) return;
+    const { id, revision } = project;
+    if (cursor.current.id !== id) cursor.current = { id, after: 0 };
+    let stopped = false;
+    let polling = false;
+    async function check() {
+      if (polling || document.hidden) return;
+      polling = true;
+      const ticket = generation.current;
+      const stale = () => stopped || ticket !== generation.current;
+      try {
+        const changes = await call<Changes>({ op: "project.changes", id, after: cursor.current.after });
+        if (stale()) return;
+        cursor.current.after = changes.cursor;
+        if (changes.revision === revision) {
+          setSyncNote(old => old.startsWith("同步失败") ? "" : old);
+          return;
+        }
+        if (dirty) {
+          setConflict(changes.revision);
+          setFailure(conflictMessage);
+          return;
+        }
+        const updated = await call<Project>({ op: "open", id });
+        if (stale()) return;
+        const next = { name: updated.name, draft: updated.draft, design: updated.design };
+        latest.current = next;
+        setProject(updated);
+        setFields(next);
+        setFailure("");
+        setSyncNote("已同步外部修改 · 修订 " + updated.revision);
+      } catch {
+        if (!stale()) setSyncNote("同步失败，将自动重试。");
+      } finally {
+        polling = false;
+      }
+    }
+    const timer = window.setInterval(check, 2000);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [project, busy, saving, dirty, conflict]);
+
+  useEffect(() => {
+    if (!project || saving || busy || failure || conflict) return;
     if (!dirty) {
-      localStorage.removeItem(pendingKey(project.id));
+      clearCache(project.id);
       return;
     }
     const timer = window.setTimeout(async () => {
+      generation.current++;
       setSaving(true);
       try {
         const item = await call<Project>({ ...fields, op: "save", id: project.id, revision: project.revision });
         setProject(item);
         if (latest.current !== fields) {
-          localStorage.setItem(pendingKey(item.id), JSON.stringify({ ...latest.current, revision: item.revision }));
+          cache(item.id, latest.current, item.revision);
         }
       } catch (error) {
-        setFailure(error instanceof Error && error.message === "STALE_REVISION"
-          ? "其他窗口已更新项目，请另存为新项目以保留修改。"
-          : "自动保存失败，草稿仍在窗口中。");
+        if (error instanceof ServiceError && error.message === "STALE_REVISION") {
+          setConflict(error.revision ?? project.revision);
+          setFailure(conflictMessage);
+        } else {
+          setFailure("自动保存失败，草稿仍在窗口中。");
+        }
       } finally {
         setSaving(false);
       }
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [project, fields, saving, busy, failure, dirty, retry]);
+  }, [project, fields, saving, busy, failure, dirty, retry, conflict]);
 
   return { desktop, entries, project, fields, edit, select, busy, failure, dirty, saving,
+    syncNote, conflict,
+    discard: () => project && select({ op: "open", id: project.id }, true),
     resume: () => { setFailure(""); setRetry(n => n + 1); } };
 }

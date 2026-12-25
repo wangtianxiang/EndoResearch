@@ -1,0 +1,91 @@
+"""Project-scoped commands. The host selects one project and grants writes."""
+from dataclasses import dataclass
+
+from . import plate_tools
+from .plate_tools import error
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    op: str
+    fields: tuple = ()
+    write: bool = False
+    versioned: bool = False
+
+
+TOOLS = {
+    "project_open": Tool("project.open", "open"),
+    "project_get_context": Tool("project.get_context", "open"),
+    "project_changes": Tool("project.changes", "project.changes", ("after",)),
+    "sample_list": Tool("sample.list", "open"),
+    "experiment_update": Tool("experiment.update", "save", ("design",), write=True),
+    "plate_get": Tool("plate.get", "open", ("object_id",)),
+    "plate_move": Tool("plate.move", "plate.swap", ("object_id", "args"), write=True),
+    "plate_design": Tool("plate.design", "plate.arrange", ("mode",), write=True),
+    "plate_lock": Tool("plate.lock", "plate.lock", ("object_id", "well"), write=True),
+    "mix_calculate": Tool("mix.calculate", "mix.calculate", ("scope", "plate"), versioned=True),
+    "mix_export": Tool("mix.export", "mix.export", ("scope", "plate"), write=True),
+    "raw_index": Tool("raw.index", "index_raw", write=True),
+    "history_undo": Tool("history.undo", "undo", write=True),
+}
+
+
+def translate(grant, payload):
+    if not isinstance(payload, dict) or not isinstance(payload.get("tool"), str):
+        raise ValueError
+    tool = TOOLS.get(payload["tool"])
+    if not tool:
+        return error("UNKNOWN_TOOL", "tool", "Unknown tool")
+    if payload.get("project_id") != grant.project_id or (tool.write and grant.writable is not True):
+        return error("PERMISSION_DENIED", "project_id", "Project or operation not authorized")
+    fields = {"project_id", "tool", *tool.fields}
+    request = dict(id=grant.project_id, op=tool.op)
+    if tool.write or tool.versioned:
+        revision = payload.get("expected_revision")
+        if type(revision) is not int or revision < 1:
+            raise ValueError
+        request["revision"] = revision
+        fields.add("expected_revision")
+    if tool.write:
+        fields.add("request_id")
+        request["request_id"] = payload["request_id"]
+    if set(payload) != fields:
+        raise ValueError
+    request.update({key: payload[key] for key in tool.fields})
+    if tool.op == "plate.swap":
+        args = request["args"]
+        if (not isinstance(args, dict) or set(args) - {"target_plate"} != {"mode", "from", "to"}
+                or args["mode"] != "swap"):
+            raise ValueError
+    return request
+
+
+def view(alias, result, request):
+    if "error" in result:
+        return result
+    if alias in ("plate_get", "plate_move", "plate_lock"):
+        return plate_tools.view(result, request)
+    revision = result.get("revision", request.get("revision"))
+    response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
+    if alias == "sample_list":
+        data = result["roster"]
+        response["object_id"] = result["experiment_id"]
+    elif alias == "project_changes":
+        data = dict(events=result["events"], cursor=result["cursor"])
+    elif alias in ("mix_calculate", "mix_export"):
+        if result["errors"]:
+            return error("INVALID_MIX", "design", "Check mix parameters", warnings=result["errors"])
+        response["warnings"] = result["warnings"]
+        if "filename" in result:
+            response["artifact_refs"] = [result["filename"]]
+        data = {key: result[key] for key in ("rows", "total", "events", "solvent")}
+    elif alias == "raw_index":
+        data = result
+    else:
+        data = dict(experiment_id=result["experiment_id"], can_undo=result["can_undo"],
+                    plate_count=result["roster"].get("plates", 0), layout_ready=bool(result["layout"]))
+        if alias == "project_get_context":
+            data["design"] = result["design"]
+        response["warnings"] = result["roster"]["errors"]
+    return dict(response, data=data)

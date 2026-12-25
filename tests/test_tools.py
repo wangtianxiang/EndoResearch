@@ -1,0 +1,139 @@
+import json
+import sqlite3
+import subprocess
+import sys
+from contextlib import closing
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+
+from python.endo.plate_tools import Grant
+from python.endo.projects import call_tool, handle
+from python.endo.tools import TOOLS
+
+
+@pytest.fixture(scope="module")
+def contracts():
+    folder = Path(__file__).resolve().parents[1] / "contracts"
+    registry = Registry()
+    for path in folder.glob("*.schema.json"):
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        registry = registry.with_resource(path.as_uri(), Resource.from_contents(schema))
+    return [Draft202012Validator({"$ref": (folder / name).as_uri()}, registry=registry,
+                                format_checker=Draft202012Validator.FORMAT_CHECKER)
+            for name in ("tool.schema.json", "tool-result.schema.json")]
+
+
+@pytest.fixture
+def project(tmp_path):
+    return handle(tmp_path, dict(op="create", title="Synthetic", draft="hidden note", name="hidden name"))
+
+
+def test_contracts_and_shared_revisions(tmp_path, project, contracts):
+    inputs, outputs = contracts
+    key = project["id"]
+    seen = set()
+
+    def send(tool, **fields):
+        seen.add(tool)
+        request = dict(tool=tool, project_id=key, **fields)
+        inputs.validate(request)
+        assert not inputs.is_valid(dict(request, allow_write=True))
+        if TOOLS[tool].write:
+            denied = call_tool(tmp_path, Grant(key), request)
+            outputs.validate(denied)
+            assert denied["error"] == "PERMISSION_DENIED"
+        result = call_tool(tmp_path, Grant(key, True), request)
+        outputs.validate(result)
+        assert "hidden" not in json.dumps(result)
+        return result
+
+    assert "design" not in send("project_open")["data"]
+    context = send("project_get_context")["data"]
+    assert context["experiment_id"] == project["experiment_id"]
+    assert send("sample_list")["data"] == project["roster"]
+    design = dict(context["design"], n="7")
+    update = dict(expected_revision=1, request_id="design", design=design)
+    first = send("experiment_update", **update)
+    assert first["revision"] == 2
+    assert len(send("sample_list")["data"]["samples"]) == 28
+    assert send("plate_design", expected_revision=2, mode="sequential", request_id="arrange")["revision"] == 3
+    plate = dict(object_id="plate01")
+    start = send("plate_get", **plate)
+    move = {"mode": "swap", "from": "A1", "to": "A2"}
+    moved = send("plate_move", **plate, expected_revision=3, request_id="swap", args=move)
+    assert moved["wells"][1] == start["wells"][0]
+    locked = send("plate_lock", **plate, expected_revision=4, request_id="lock", well="A1")
+    assert locked["locked"] == [0]
+    assert send("history_undo", expected_revision=5, request_id="undo")["revision"] == 6
+    assert send("plate_get", **plate)["locked"] == []
+    assert send("experiment_update", **update) == first
+    assert send("history_undo", expected_revision=6, request_id="design")["error"] == "REQUEST_ID_REUSED"
+    stale = send("history_undo", expected_revision=4, request_id="late")
+    assert stale["retryable"] and stale["revision"] == 6
+    shared = handle(tmp_path, dict(op="open", id=key))
+    assert shared["draft"] == project["draft"] and shared["name"] == project["name"]
+    assert shared["design"] == design
+
+    query = dict(expected_revision=6, plate=1, scope="all")
+    report = send("mix_calculate", **query)
+    assert report["data"]["total"] == "30800"
+    export = send("mix_export", request_id="csv", **query)
+    assert export["data"] == report["data"]
+    assert send("mix_export", request_id="csv", **query) == export
+    folder = tmp_path / key
+    assert [p.name for p in (folder / "exports").iterdir()] == export["artifact_refs"]
+    (folder / "raw" / "hidden.csv").write_bytes(b"1,2")
+    assert send("raw_index", expected_revision=6, request_id="raw")["data"] == {"file_count": 1}
+    events = send("project_changes", after=6)
+    assert events["revision"] == 6
+    assert [e["op"] for e in events["data"]["events"]] == ["mix.export", "index_raw"]
+    assert events["data"]["events"][0]["artifact"] == export["artifact_refs"][0]
+    assert send("project_changes", after=events["data"]["cursor"])["data"]["events"] == []
+    assert seen == TOOLS.keys()
+    assert send("experiment_update", expected_revision=6, request_id="draft",
+                design=dict(design, n=""))["warnings"]
+    assert send("mix_calculate", **dict(query, expected_revision=7))["error"] == "INVALID_MIX"
+
+
+def test_read_only_legacy_and_pagination(tmp_path, project):
+    key = project["id"]
+    path = tmp_path / key / "project.sqlite"
+    request = dict(tool="project_changes", project_id=key, after=0)
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("DROP TABLE project_events")
+        db.execute("PRAGMA user_version=3")
+        assert call_tool(tmp_path, Grant(key), request)["error"] == "MIGRATION_REQUIRED"
+        assert db.execute("PRAGMA user_version").fetchone() == (3,)
+        db.execute("PRAGMA user_version=4")
+        assert call_tool(tmp_path, Grant(key), request)["data"] == dict(cursor=0, events=[])
+        assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='project_events'").fetchone()
+        assert handle(tmp_path, dict(op="save", id=key, revision=1, name="", draft=""))["revision"] == 2
+        db.executemany("INSERT INTO project_events(revision,op) VALUES(2,?)", [("index_raw",)] * 100)
+        db.commit()
+    page = call_tool(tmp_path, Grant(key), request)
+    assert page["revision"] == 2 and page["data"]["cursor"] == 100
+    assert len(call_tool(tmp_path, Grant(key), dict(request, after=100))["data"]["events"]) == 1
+    for invalid in (True, -1, 2**63):
+        assert call_tool(tmp_path, Grant(key), dict(request, after=invalid))["error"] == "INVALID_REQUEST"
+
+
+def test_competing_cli_writes_have_one_winner(tmp_path, project):
+    key = project["id"]
+    command = [sys.executable, "-m", "endo.cli", str(tmp_path), "--project-id", key, "--allow-write"]
+    cwd = Path(__file__).resolve().parents[1] / "python"
+    with (subprocess.Popen(command, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as a,
+          subprocess.Popen(command, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as b):
+        for proc, mode in [(a, "balanced"), (b, "sequential")]:
+            payload = dict(tool="plate_design", project_id=key, mode=mode,
+                           expected_revision=1, request_id=mode)
+            proc.stdin.write(json.dumps(payload).encode())
+            proc.stdin.close()
+        replies = [json.load(proc.stdout) for proc in (a, b)]
+    assert a.returncode == b.returncode == 0
+    assert sorted(r.get("error", "") for r in replies) == ["", "STALE_REVISION"]
+    assert all(r["revision"] == 2 for r in replies)
+    assert handle(tmp_path, dict(op="project.changes", id=key, after=1))["cursor"] == 2

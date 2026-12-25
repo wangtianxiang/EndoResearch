@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "plate-result.schema.json" },
+    {
+      "required": ["error", "field", "message", "retryable", "warnings"],
+      "additionalProperties": false,
+      "properties": {
+        "error": { "const": "INVALID_MIX" }, "field": { "const": "design" },
+        "message": { "type": "string" }, "retryable": { "const": false },
+        "warnings": { "$ref": "#/$defs/strings" }
+      }
+    },
+    {
+      "required": ["object_id", "revision", "warnings", "artifact_refs", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "object_id": { "$ref": "project.schema.json#/properties/id" },
+        "revision": { "$ref": "project.schema.json#/properties/revision" },
+        "warnings": { "$ref": "#/$defs/strings" },
+        "artifact_refs": { "$ref": "#/$defs/strings" },
+        "data": {
+          "type": "object",
+          "oneOf": [
+            { "$ref": "#/$defs/summary" },
+            { "$ref": "#/$defs/changes" },
+            { "$ref": "#/$defs/roster" },
+            { "$ref": "#/$defs/mix" },
+            {
+              "required": ["file_count"], "additionalProperties": false,
+              "properties": { "file_count": { "$ref": "#/$defs/count" } }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "count": { "type": "integer", "minimum": 0 },
+    "summary": {
+      "required": ["experiment_id", "can_undo", "plate_count", "layout_ready"],
+      "additionalProperties": false,
+      "properties": {
+        "experiment_id": { "$ref": "project.schema.json#/properties/id" },
+        "can_undo": { "type": "boolean" }, "layout_ready": { "type": "boolean" },
+        "plate_count": { "$ref": "#/$defs/count" }, "design": { "$ref": "design.schema.json" }
+      }
+    },
+    "changes": {
+      "required": ["cursor", "events"], "additionalProperties": false,
+      "properties": {
+        "cursor": { "$ref": "#/$defs/count" },
+        "events": {
+          "type": "array", "maxItems": 100,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["seq", "revision", "op", "artifact"],
+            "properties": {
+              "seq": { "type": "integer", "minimum": 1 },
+              "revision": { "$ref": "project.schema.json#/properties/revision" },
+              "op": { "$ref": "project.schema.json#/properties/op" },
+              "artifact": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "roster": {
+      "required": ["errors", "samples"], "additionalProperties": false,
+      "properties": {
+        "errors": { "$ref": "#/$defs/strings" },
+        "plates": { "$ref": "#/$defs/count" }, "spare": { "$ref": "#/$defs/count" },
+        "wells": { "$ref": "#/$defs/count" },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "group_id", "index"],
+            "properties": {
+              "id": { "$ref": "project.schema.json#/properties/id" },
+              "group_id": { "$ref": "project.schema.json#/properties/id" },
+              "index": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "mix": {
+      "required": ["total", "solvent", "events", "rows"], "additionalProperties": false,
+      "properties": {
+        "total": { "type": "string" }, "solvent": { "type": "string" },
+        "events": { "type": "integer", "minimum": 1 },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["label", "count", "target", "required", "stock", "diluent", "addition", "medium"],
+            "properties": {
+              "label": { "type": "string" }, "count": { "$ref": "#/$defs/count" },
+              "target": { "type": "string" }, "required": { "type": "string" },
+              "stock": { "type": "string" }, "diluent": { "type": "string" },
+              "addition": { "type": "string" }, "medium": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

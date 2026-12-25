@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { call } from "./service";
 
 const inputs = {
   compound: "化合物", vehicle: "溶剂", stock: "母液浓度 (mM)", overage: "配制余量 (%)",
@@ -30,11 +30,7 @@ type Report = {
 type Query = { id: string; revision: number; plate: number; scope: string };
 
 async function request(query: Query, op: "mix.calculate" | "mix.export"): Promise<Report> {
-  const result = JSON.parse(await invoke<string>("project", {
-    request: JSON.stringify({ ...query, op }),
-  }));
-  if (result.error) throw new Error(result.error);
-  return result;
+  return call<Report>({ ...query, op });
 }
 
 function Sheet({ query }: { query: Query }) {

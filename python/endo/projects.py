@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from . import mix, plate_tools, plates
+from . import audit, mix, plate_tools, plates, tools
 from .design import check_shape, defaults, generate
 
 
@@ -81,6 +81,7 @@ def create(root, request):
             design = json.dumps(check_shape(request["design"])) if "design" in request else None
             db.execute("INSERT INTO history VALUES(1,?,?,?)",
                        (text(request.get("name", ""), 100), text(request.get("draft", ""), 10000), design))
+            audit.record(db, {"op": "create"}, 1)
             result = snapshot(db, key)
         folder.rename(root / key)
         return result
@@ -99,7 +100,9 @@ def open_project(root, request, *, summary=False, scoped=False):
         safe(folder / (path.name + suffix))
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError
-    mode = "ro" if summary or (scoped and request["op"] == "open") else "rw"
+    op = "open" if summary else request["op"]
+    read = op in ("open", "mix.calculate", "project.changes")
+    mode = "ro" if summary or (scoped and read) or op == "project.changes" else "rw"
     with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)) as db, db:
         db.execute("PRAGMA trusted_schema=OFF")
         version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -110,7 +113,7 @@ def open_project(root, request, *, summary=False, scoped=False):
             if not row:
                 raise ValueError
             return dict(id=key, title=text(row[0], 100))
-        if version < 4 and scoped:
+        if version < 4 and (scoped or op == "project.changes"):
             return plate_tools.error("MIGRATION_REQUIRED", "project_id", "Upgrade the project first")
         if version < 4:
             if db.execute("SELECT id FROM project").fetchone() != (key,):
@@ -128,8 +131,16 @@ def open_project(root, request, *, summary=False, scoped=False):
             db.execute("PRAGMA user_version=4")
             snapshot(db, key)
             db.commit()
-        op = request["op"]
-        db.execute("BEGIN" if op in ("open", "mix.calculate") else "BEGIN IMMEDIATE")
+        db.execute("BEGIN" if read else "BEGIN IMMEDIATE")
+        if db.execute("SELECT id FROM project").fetchone() != (key,):
+            raise ValueError
+        if op == "project.changes":
+            return audit.changes(db, request["after"])
+        original = request
+        if not read:
+            prior = audit.replay(db, request, scoped)
+            if prior is not None:
+                return snapshot(db, key, prior) if isinstance(prior, int) else prior
         current = snapshot(db, key)
         if op == "open":
             return current
@@ -148,6 +159,7 @@ def open_project(root, request, *, summary=False, scoped=False):
             report = mix.calculate(current, scope, plate)
             if op == "mix.export" and not report["errors"]:
                 report["filename"] = mix.export(safe(folder / "exports"), current, report, scope, plate)
+                audit.record(db, original, revision, scoped, report)
             return report
         saved, previous = history_state(db, revision)
         parent = revision
@@ -156,20 +168,24 @@ def open_project(root, request, *, summary=False, scoped=False):
             saved, parent = history_state(db, previous)
         elif op in ("plate.arrange", "plate.lock", "plate.swap"):
             data = current
-            if scoped:
+            if scoped and op in ("plate.swap", "plate.lock"):
+                request = dict(request)
                 layout = current["layout"]
                 if not layout:
                     raise ValueError
-                args = request["args"]
                 plate = request["object_id"]
-                request["source"] = plate_tools.position(layout, plate, args["from"])
-                request["target"] = plate_tools.position(layout, args.get("target_plate", plate), args["to"])
+                if op == "plate.lock":
+                    request["source"] = plate_tools.position(layout, plate, request["well"])
+                else:
+                    args = request["args"]
+                    request["source"] = plate_tools.position(layout, plate, args["from"])
+                    request["target"] = plate_tools.position(layout, args.get("target_plate", plate), args["to"])
             saved = json.dumps(plates.change(current, request))
             if signature is not None:
                 db.execute("INSERT INTO plate_moves(revision, request_id, parameters) VALUES(?,?,?)",
                            (revision + 1, request["request_id"], signature))
         elif op == "save":
-            data = request
+            data = dict(current, design=request["design"]) if scoped else request
         elif op == "index_raw":
             raw = safe(folder / "raw")
             names = set()
@@ -186,7 +202,9 @@ def open_project(root, request, *, summary=False, scoped=False):
             hashes = dict(db.execute("SELECT filename, sha256 FROM raw_files"))
             if hashes.keys() != names:
                 raise ValueError
-            return {"hashes": hashes}
+            result = {"file_count": len(hashes)} if scoped else {"hashes": hashes}
+            audit.record(db, original, revision, scoped, result)
+            return result
         else:
             raise ValueError
         draft = data.get("design", current["design"])
@@ -197,6 +215,7 @@ def open_project(root, request, *, summary=False, scoped=False):
                    (revision + 1, text(data["name"], 100), text(data["draft"], 10000),
                     json.dumps(design)))
         db.execute("INSERT INTO plate_history VALUES(?,?,?)", (revision + 1, saved, parent))
+        audit.record(db, original, revision + 1, scoped)
         return snapshot(db, key)
 
 
@@ -224,15 +243,15 @@ def handle(root, request):
 def call_tool(root, grant, payload):
     """Transport-independent interface. Authority comes from the host only."""
     try:
-        request = plate_tools.translate(grant, payload)
+        request = tools.translate(grant, payload)
         if "error" in request:
             return request
         project = open_project(safe(root), request, scoped=True)
         if "error" in project:
             return project
-        return plate_tools.view(project, request)
+        return tools.view(payload["tool"], project, request)
     except Conflict as conflict:
-        return plate_tools.error("STALE_REVISION", "expected_revision", "Refresh the plate",
+        return plate_tools.error("STALE_REVISION", "expected_revision", "Refresh the project",
                                  revision=conflict.current["revision"])
     except (ValueError, KeyError, TypeError, OSError, sqlite3.Error, OverflowError):
-        return plate_tools.error("INVALID_REQUEST", "tool", "Check the project and plate arguments")
+        return plate_tools.error("INVALID_REQUEST", "tool", "Check the project and tool arguments")

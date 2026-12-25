@@ -132,7 +132,7 @@ async def codex(key):
                         process.kill()
                     except ProcessLookupError:
                         pass
-                await process.wait()
+                await asyncio.wait_for(process.wait(), 5)
 
 
 async def deepseek(key, messages):

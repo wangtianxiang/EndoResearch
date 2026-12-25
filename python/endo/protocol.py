@@ -88,6 +88,10 @@ async def serve(root, grant):
     from mcp.server.lowlevel import Server
     from mcp.server.stdio import stdio_server
 
+    # Initialize native statistics libraries on the main thread before the
+    # stdio reader holds a blocking read. Keep one-shot CLI calls lazy.
+    from . import inference  # noqa: F401
+
     requests, responses = schemas(grant.project_id)
     server = Server("endoresearch")
 

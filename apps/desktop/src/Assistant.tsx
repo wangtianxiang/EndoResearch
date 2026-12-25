@@ -142,6 +142,8 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
     } finally { wait(false); }
   }
   return <div className="assistant">
+    <p aria-live="polite">{provider === "offline" ? "离线模拟 · 不发送数据" :
+      (provider === "codex" ? "Codex" : "DeepSeek") + (pending ? " · 请求进行中" : " · 当前无请求")}</p>
     <div className="tools">
       <select aria-label="会话历史" value={thread} disabled={loading || busy || !!proposal} onChange={e => switchThread(e.target.value)}>
         {threads.map((t, i) => <option key={t} value={t}>会话 {i + 1}</option>)}

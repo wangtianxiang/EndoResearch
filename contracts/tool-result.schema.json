@@ -7,7 +7,7 @@
       "required": ["error", "field", "message", "retryable", "warnings"],
       "additionalProperties": false,
       "properties": {
-        "error": { "const": "INVALID_MIX" }, "field": { "const": "design" },
+        "error": { "enum": ["INVALID_MIX", "INVALID_QPCR", "CAPACITY"] }, "field": { "enum": ["design", "file"] },
         "message": { "type": "string" }, "retryable": { "const": false },
         "warnings": { "$ref": "#/$defs/strings" }
       }
@@ -23,6 +23,8 @@
         "data": {
           "type": "object",
           "oneOf": [
+            { "$ref": "qpcr.schema.json#/$defs/plan" },
+            { "$ref": "qpcr.schema.json#/$defs/preview" },
             { "$ref": "#/$defs/summary" },
             { "$ref": "#/$defs/changes" },
             { "$ref": "#/$defs/roster" },

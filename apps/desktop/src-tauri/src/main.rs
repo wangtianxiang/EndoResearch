@@ -12,7 +12,7 @@ fn frontend_ready(window: tauri::WebviewWindow) -> Result<(), String> {
 
 #[tauri::command]
 async fn project(app: tauri::AppHandle, request: String) -> Result<String, ()> {
-    if request.len() > 131072 {
+    if request.len() > 1572864 {
         return Err(());
     }
     let library = app.path().app_local_data_dir().map_err(|_| ())?.join("projects");

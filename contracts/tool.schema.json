@@ -5,6 +5,23 @@
   "properties": { "project_id": { "$ref": "project.schema.json#/properties/id" } },
   "unevaluatedProperties": false,
   "oneOf": [
+    {
+      "properties": {
+        "tool": { "const": "qpcr_plan" },
+        "plate": { "$ref": "project.schema.json#/properties/plate" },
+        "expected_revision": { "$ref": "project.schema.json#/properties/revision" }
+      },
+      "required": ["plate", "expected_revision"]
+    },
+    {
+      "properties": {
+        "tool": { "const": "qpcr_import" },
+        "file": { "$ref": "qpcr.schema.json#/$defs/file" },
+        "mapping": { "$ref": "qpcr.schema.json#/$defs/mapping" },
+        "expected_revision": { "$ref": "project.schema.json#/properties/revision" }
+      },
+      "required": ["file", "mapping", "expected_revision"]
+    },
     { "$ref": "plate-tool.schema.json" },
     { "properties": { "tool": { "enum": ["project_open", "project_get_context", "sample_list"] } } },
     {

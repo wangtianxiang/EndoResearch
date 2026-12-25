@@ -15,8 +15,8 @@ def main():
     parser.add_argument("--allow-write", action="store_true")
     options = parser.parse_args()
     try:
-        raw = sys.stdin.buffer.read(131073)
-        if len(raw) > 131072:
+        raw = sys.stdin.buffer.read(1572865)
+        if len(raw) > 1572864:
             raise ValueError
         request = json.loads(raw)
         if options.project_id is not None:

@@ -1,9 +1,10 @@
+import type { QpcrConfig } from "./Qpcr";
 import { MixFields, type Mix } from "./Mix";
 import { Plus, Trash2 } from "lucide-react";
 
 type Group = { id: string; label: string; concentration: string; unit: string };
 export type Design = {
-  mix: Mix; source: string; period: string; batch: string; n: string; repeats: string;
+  qpcr: QpcrConfig; mix: Mix; source: string; period: string; batch: string; n: string; repeats: string;
   plate: string; volume: string; addition: string; groups: Group[];
 };
 export type Roster = {
@@ -24,7 +25,7 @@ export function DesignEditor({ design, roster, disabled, change }: Props) {
   const replace = (group: Group) => change({
     ...design, groups: groups.map(g => g.id === group.id ? group : g),
   });
-  const field = (key: Exclude<keyof Design, "groups" | "plate" | "mix">, label: string, hint = "") =>
+  const field = (key: Exclude<keyof Design, "groups" | "plate" | "mix" | "qpcr">, label: string, hint = "") =>
     <label>{label}
       <input value={design[key]} maxLength={100} placeholder={hint}
         onChange={e => change({ ...design, [key]: e.target.value })} />

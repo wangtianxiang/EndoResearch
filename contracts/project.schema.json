@@ -3,7 +3,9 @@
   "type": "object",
   "required": ["op"],
   "properties": {
-    "op": { "enum": ["project.changes", "list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock", "mix.calculate", "mix.export"] },
+    "op": { "enum": ["qpcr.plan", "qpcr.import", "project.changes", "list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock", "mix.calculate", "mix.export"] },
+    "file": { "$ref": "qpcr.schema.json#/$defs/file" },
+    "mapping": { "$ref": "qpcr.schema.json#/$defs/mapping" },
     "after": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 },
     "request_id": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,128}$" },
     "scope": { "enum": ["plate", "all", "events"] },
@@ -20,6 +22,8 @@
     "draft": { "type": "string", "maxLength": 10000 }
   },
   "allOf": [
+    { "if": { "properties": { "op": { "const": "qpcr.plan" } } }, "then": { "required": ["id", "revision", "plate"] } },
+    { "if": { "properties": { "op": { "const": "qpcr.import" } } }, "then": { "required": ["id", "revision", "file", "mapping"] } },
     { "if": { "properties": { "op": { "const": "project.changes" } } }, "then": { "required": ["id", "after"] } },
     { "if": { "properties": { "op": { "enum": ["mix.calculate", "mix.export"] } } }, "then": { "required": ["scope", "plate"] } },
     { "if": { "properties": { "op": { "const": "plate.arrange" } } }, "then": { "required": ["mode"] } },

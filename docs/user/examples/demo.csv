@@ -1,0 +1,9 @@
+sample,group,gene,ct1,ct2
+C01,Control,Ref,16,16
+C01,Control,Target,25,25
+C02,Control,Ref,16,16
+C02,Control,Target,27,27
+B01,GroupB,Ref,17,17
+B01,GroupB,Target,25,25
+B02,GroupB,Ref,17,17
+B02,GroupB,Target,26.6,27.4

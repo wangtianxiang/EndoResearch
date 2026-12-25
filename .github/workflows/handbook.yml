@@ -1,0 +1,78 @@
+name: User handbook
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/workflows/handbook.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: handbook-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r docs/requirements.txt
+      - run: python -m sphinx -W --keep-going -b html -d build/doctrees docs/user build/html
+      - run: test -s build/html/index.html && test -f build/html/.nojekyll && test -s build/html/searchindex.js
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: handbook
+          path: build/html/
+          include-hidden-files: true
+          retention-days: 1
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: handbook
+          path: site
+      - name: Update the generated branch without rewriting history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s site/index.html && test -f site/.nojekyll
+          git init --quiet -b gh-pages output
+          cd output
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config credential.helper '!gh auth git-credential'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ -n "$(git ls-remote --heads origin gh-pages)" ]]; then
+            git fetch --depth=1 origin refs/heads/gh-pages
+            git checkout -q -B gh-pages FETCH_HEAD
+          fi
+          rsync -a --delete --exclude='.git' ../site/ ./
+          git add --all -- .
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish handbook for $GITHUB_SHA"
+            git push origin HEAD:refs/heads/gh-pages
+          fi
+      - name: Request a Pages build for the published branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

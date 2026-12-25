@@ -23,3 +23,5 @@ test-results/
 apps/desktop/src-tauri/gen/
 .pytest_cache/
 apps/desktop/src-tauri/engine/
+
+/build/

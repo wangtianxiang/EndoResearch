@@ -1,0 +1,4 @@
+Sphinx==8.2.3
+pydata-sphinx-theme==0.16.1
+jieba==0.42.1
+setuptools==80.9.0

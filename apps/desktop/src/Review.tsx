@@ -86,6 +86,7 @@ function Results({ report, id, revision }: Project & { report: Report }) {
   return <>
     <small>{options.target} / {options.reference} · {options.control} 基准 ΔCt {report.baseline}
       · 修订 {report.source_revision} · {report.qc.sha256}</small>
+    {report.source_revision !== revision && <p className="warning">此分析来自修订 {report.source_revision}，当前项目为修订 {revision}。图形与统计仍使用原始分析数据。</p>}
     <p>复核理由：{options.reason}。排除：{options.exclude.join(", ") || "无"}。
       缺失或未扩增：{report.skipped.join(", ") || "无"}。未能归一化：{report.incomplete.join(", ") || "无"}。</p>
     <div className="samples"><table><thead><tr><th>样本</th><th>组别</th><th>ΔCt</th><th>ΔΔCt</th><th>相对量</th><th>来源</th></tr></thead>

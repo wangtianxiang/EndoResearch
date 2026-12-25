@@ -96,7 +96,7 @@ $item = '{"op":"create","title":"Demo"}' | python -m endo.cli $library | Convert
 
 CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标识。命令行使用 mix.calculate 或 mix.export，并指定项目 id、当前 revision、从 1 开始的 plate 和 scope（plate、all 或 events）。返回 rows 分组明细、total 总体积、solvent 终溶剂百分比及 warnings。校验失败时返回 errors，成功导出另返回 filename。
 
-## 限定项目的孔板工具
+## 限定项目的科研工具
 
 在 python 目录中，宿主可用 `python -m endo.cli <项目库目录> --project-id <项目UUID>` 启动单次 JSON 调用。Windows 打包服务使用相同参数。宿主固定目录和项目 ID，默认只读。只有经授权的写入调用才附加 `--allow-write`。不要将启动参数或未限定项目的兼容 CLI 交给不可信调用方。此接口不提供操作系统级隔离。
 
@@ -104,4 +104,19 @@ CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标�
 - `plate_move` 对应 `plate.move`，参数包含起点、终点、可选的目标板和 swap 模式。它与桌面 plate.swap 共用同一事务。传入当前项目修订号和项目内唯一的请求 ID。重试同一请求返回首次提交时的源板快照。同 ID 不同参数返回 REQUEST_ID_REUSED。新请求版本过期返回 STALE_REVISION，应重新读取后再决定是否修改。
 - 既有未限定 CLI 为受信任本地入口，兼容旧请求。plate.swap 传入 request_id 时启用重放保护。旧数据库需要先在普通工作台打开升级。
 
-参见[输入格式](contracts/plate-tool.schema.json)与[结果格式](contracts/plate-result.schema.json)。这是本地单次调用接口，尚未提供 MCP 协议或模型接入。
+每次调用都传入 `tool` 和 `project_id`。所有写操作还需 `expected_revision` 和唯一的 `request_id`。同一请求重试复用原 ID，修改参数时使用新 ID。成功时返回 `object_id`、`revision`、`warnings` 和 `artifact_refs`，孔板详情沿用原有顶层字段，其他结果在 `data` 中。失败时检查 `error`、`field`、`message` 和 `retryable`。
+
+| 工具 | 权限 | 参数和结果 |
+| --- | --- | --- |
+| `project_open`、`project_get_context` | 读 | 项目摘要，后者另含实验设计。两者均省略名称和问题草稿 |
+| `sample_list` | 读 | 实验 ID、样本清单及校验信息 |
+| `project_changes` | 读 | 从 `after: 0` 开始，后续传回上次的 `cursor`，每页最多 100 条事件 |
+| `experiment_update` | 写 | 提交完整 `design`，保留原实验名称和问题草稿 |
+| `plate_design`、`plate_lock` | 写 | 用 `mode` 排板，或用 `object_id` 和 `well` 切换锁孔。丢弃失效布局需要在桌面确认 |
+| `mix_calculate`、`mix_export` | 读、写 | 指定 `expected_revision`、`scope` 和 `plate`，导出时返回 CSV 文件名 |
+| `raw_index` | 写 | 核验原始文件，仅返回文件数量 |
+| `history_undo` | 写 | 撤销上次项目修订，包含该修订中的文本修改 |
+
+项目创建与库列表由宿主管理。修订写入、导出和原始文件索引会产生事件。后两项不递增项目修订。旧项目从启用记录后的首次写入开始提供事件。桌面窗口可见时每两秒检查当前项目的修订，恢复焦点时也会检查。无未保存修改时自动载入最新版本。有草稿冲突时暂停自动保存，可输入新项目名称另存表单内容，或二次确认放弃草稿。另存会生成新的实验，不复制原始文件、手动排板和历史。
+
+参见[输入格式](contracts/tool.schema.json)与[结果格式](contracts/tool-result.schema.json)。这是本地单次调用接口，尚未提供 MCP 协议或模型接入。

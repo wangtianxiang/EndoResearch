@@ -50,6 +50,20 @@ foreach ($attempt in 1..2) {
         throw 'Scoped tool replay failed'
     }
 }
+$changes = @{tool='project_changes';project_id=$created.id;after=4} |
+    ConvertTo-Json -Compress | & $engine $library --project-id $created.id | ConvertFrom-Json
+if ($changes.revision -ne 5 -or $changes.data.cursor -ne 6 -or
+    $changes.data.events[0].artifact -ne $sheet.filename -or $changes.data.events[1].op -ne 'plate.swap') {
+    throw 'Incremental project updates failed'
+}
+$context = @{tool='project_get_context';project_id=$created.id} |
+    ConvertTo-Json -Compress | & $engine $library --project-id $created.id | ConvertFrom-Json
+if ($context.data.design.n -ne '7' -or $context.data.PSObject.Properties['draft']) {
+    throw 'Scoped design context failed'
+}
+$mix = @{tool='mix_calculate';project_id=$created.id;expected_revision=5;plate=1;scope='all'} |
+    ConvertTo-Json -Compress | & $engine $library --project-id $created.id | ConvertFrom-Json
+if ($mix.data.total -ne '30800') { throw 'Scoped mix calculation failed' }
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

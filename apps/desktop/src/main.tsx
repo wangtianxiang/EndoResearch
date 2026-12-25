@@ -12,7 +12,8 @@ function App() {
   const { project, fields, edit, select, busy, dirty, saving, failure } = store;
   const { name, draft } = fields;
   const [title, setTitle] = useState("");
-  const locked = busy || saving || dirty;
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const locked = busy || saving || dirty || !!store.conflict;
 
   return <>
     <header>
@@ -27,7 +28,7 @@ function App() {
       {store.desktop && <section className="library">
         <div className="row">
           <strong>{project?.title ?? "本地项目"}</strong>
-          <small role="status">{busy ? "正在载入…" : saving || dirty ? "尚未保存" :
+          <small role="status">{busy ? "正在载入…" : store.conflict ? "版本冲突" : saving || dirty ? "尚未保存" :
             project ? "已保存 · 修订 " + project.revision : "新建项目以保存草稿"}</small>
         </div>
         <div className="row">
@@ -35,7 +36,7 @@ function App() {
             value={title} onChange={e => setTitle(e.target.value)} />
           <button className="primary" disabled={!title.trim() || busy || saving || (dirty && !failure)}
             onClick={() => void select({ op: "create", title, ...(project && !failure ? { name: "", draft: "" } : fields) })
-              .then(() => setTitle(""))}>{dirty && failure ? "另存为新项目" : "新建项目"}</button>
+              .then(() => { setTitle(""); setConfirmDiscard(false); })}>{(dirty || store.conflict) && failure ? "另存为新项目" : "新建项目"}</button>
         </div>
         <div className="row">
           <select aria-label="打开项目" disabled={locked || (!project && !!(name || draft))} value=""
@@ -47,8 +48,16 @@ function App() {
             onClick={() => project && void select({ op: "undo", id: project.id, revision: project.revision })}>
             撤销上次保存</button>
         </div>
-        {failure && <div role="alert">{failure}
-          {dirty && !failure.includes("冲突") && <button onClick={store.resume}>重试保存</button>}
+        {store.syncNote && !store.conflict && <small aria-live="polite">{store.syncNote}</small>}
+        {(failure || store.conflict) && <div role="alert">{failure}
+          {store.conflict ? <>
+            <p>磁盘修订 {store.conflict}。输入新项目名称可另存草稿，原项目保持不变。</p>
+            {confirmDiscard ? <>
+              <button disabled={busy} onClick={() => { setConfirmDiscard(false); void store.discard(); }}>
+                确认放弃本地草稿</button>
+              <button disabled={busy} onClick={() => setConfirmDiscard(false)}>取消</button>
+            </> : <button disabled={busy} onClick={() => setConfirmDiscard(true)}>放弃草稿并刷新</button>}
+          </> : dirty && <button onClick={store.resume}>重试保存</button>}
         </div>}
       </section>}
       {assistant ? <section>

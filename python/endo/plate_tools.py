@@ -3,10 +3,6 @@ import json
 import re
 from dataclasses import dataclass
 
-# Public name -> service name, whether a write grant is required.
-TOOLS = {"plate_get": ("plate.get", False), "plate_move": ("plate.move", True)}
-
-
 @dataclass(frozen=True)
 class Grant:
     project_id: str
@@ -16,32 +12,6 @@ class Grant:
 def error(code, field, message, **extra):
     return dict(error=code, field=field, message=message,
                 retryable=code == "STALE_REVISION", **extra)
-
-
-def translate(grant, payload):
-    if not isinstance(payload, dict) or not isinstance(payload.get("tool"), str):
-        raise ValueError
-    if payload["tool"] not in TOOLS:
-        return error("UNKNOWN_TOOL", "tool", "Unknown plate tool")
-    name, write = TOOLS[payload["tool"]]
-    if payload.get("project_id") != grant.project_id or (write and grant.writable is not True):
-        return error("PERMISSION_DENIED", "project_id", "Project or operation not authorized")
-    fields = {"project_id", "object_id", "tool"}
-    if write:
-        fields.update(("args", "expected_revision", "request_id"))
-    if set(payload) != fields:
-        raise ValueError
-    request = dict(id=grant.project_id, op="open", object_id=payload["object_id"])
-    if name == "plate.move":
-        if type(payload["expected_revision"]) is not int or payload["expected_revision"] < 1:
-            raise ValueError
-        args = payload["args"]
-        if (not isinstance(args, dict) or set(args) - {"target_plate"} != {"mode", "from", "to"}
-                or args["mode"] != "swap"):
-            raise ValueError
-        request.update(op="plate.swap", revision=payload["expected_revision"],
-                       request_id=payload["request_id"], args=args)
-    return request
 
 
 def offset(layout, plate):

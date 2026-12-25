@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["tool", "project_id"],
+  "properties": { "project_id": { "$ref": "project.schema.json#/properties/id" } },
+  "unevaluatedProperties": false,
+  "oneOf": [
+    { "$ref": "plate-tool.schema.json" },
+    { "properties": { "tool": { "enum": ["project_open", "project_get_context", "sample_list"] } } },
+    {
+      "properties": {
+        "tool": { "const": "project_changes" },
+        "after": { "$ref": "project.schema.json#/properties/after" }
+      },
+      "required": ["after"]
+    },
+    {
+      "$ref": "#/$defs/write",
+      "properties": { "tool": { "const": "experiment_update" }, "design": { "$ref": "design.schema.json" } },
+      "required": ["design"]
+    },
+    {
+      "$ref": "#/$defs/write",
+      "properties": { "tool": { "const": "plate_design" }, "mode": { "$ref": "project.schema.json#/properties/mode" } },
+      "required": ["mode"]
+    },
+    {
+      "$ref": "#/$defs/write",
+      "properties": {
+        "tool": { "const": "plate_lock" },
+        "object_id": { "$ref": "plate-tool.schema.json#/$defs/plate" },
+        "well": { "$ref": "plate-tool.schema.json#/$defs/well" }
+      },
+      "required": ["object_id", "well"]
+    },
+    {
+      "properties": {
+        "tool": { "enum": ["mix_calculate", "mix_export"] },
+        "plate": { "$ref": "project.schema.json#/properties/plate" },
+        "scope": { "$ref": "project.schema.json#/properties/scope" },
+        "expected_revision": { "$ref": "project.schema.json#/properties/revision" }
+      },
+      "required": ["scope", "plate", "expected_revision"],
+      "if": { "properties": { "tool": { "const": "mix_export" } } },
+      "then": { "$ref": "#/$defs/write" }
+    },
+    {
+      "$ref": "#/$defs/write",
+      "properties": { "tool": { "enum": ["raw_index", "history_undo"] } }
+    }
+  ],
+  "$defs": {
+    "write": {
+      "properties": {
+        "expected_revision": { "$ref": "project.schema.json#/properties/revision" },
+        "request_id": { "$ref": "project.schema.json#/properties/request_id" }
+      },
+      "required": ["expected_revision", "request_id"]
+    }
+  }
+}

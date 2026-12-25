@@ -46,8 +46,8 @@ test("SQLite autosave, recovery, conflict and project switching", async ({ page 
   await expect(page.getByRole("status")).toContainText("修订 4");
   const id = JSON.parse(send('{"op":"list"}')).projects[0].id;
   const external = { op: "save", id, revision: 4, name: "其他修改", draft: "" };
-  expect(JSON.parse(send(JSON.stringify(external))).revision).toBe(5);
   await name.fill("保留此修改");
+  expect(JSON.parse(send(JSON.stringify(external))).revision).toBe(5);
   await expect(page.getByRole("alert")).toContainText("其他窗口");
   await title.fill("测试二");
   await page.getByText("另存为新项目", { exact: true }).click();
@@ -151,4 +151,50 @@ test("mix summary follows plate scope, rejects invalid inputs and exports", asyn
   await expect(summary.getByRole("button")).toHaveCount(0);
   await page.reload();
   await expect(summary.getByRole("alert")).toContainText("无法稀释");
+});
+
+test("external updates refresh clean views and never overwrite a late edit", async ({ page }, info) => {
+  const send = client(info.outputPath("library"));
+  const name = page.getByLabel("实验名称");
+  await page.getByLabel("项目名称").fill("同步测试");
+  await page.getByText("新建项目", { exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("修订 1");
+  const id = JSON.parse(send('{"op":"list"}')).projects[0].id;
+  const save = (revision: number, name: string) =>
+    JSON.parse(send(JSON.stringify({ op: "save", revision, id, name, draft: "" })));
+  expect(save(1, "外部版本").revision).toBe(2);
+  await expect(name).toHaveValue("外部版本", { timeout: 10000 });
+  await expect(page.getByText("已同步外部修改 · 修订 2")).toBeVisible();
+
+  // Hold the refresh snapshot until after the user starts typing.
+  await page.evaluate(() => {
+    const ipc = Reflect.get(window, "__TAURI_INTERNALS__");
+    const invoke = ipc.invoke;
+    ipc.invoke = async (cmd: string, args: { request: string }) => {
+      const result = await invoke(cmd, args);
+      if (JSON.parse(args.request).op === "open") {
+        await new Promise<void>(resolve => Reflect.set(window, "releaseSnapshot", resolve));
+      }
+      return result;
+    };
+  });
+  expect(save(2, "磁盘版本").revision).toBe(3);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.waitForFunction(() => Reflect.has(window, "releaseSnapshot"));
+  await name.fill("本地版本");
+  await page.evaluate(() => Reflect.get(window, "releaseSnapshot")());
+  await expect(page.getByRole("status")).toHaveText("版本冲突");
+  await expect(name).toHaveValue("本地版本");
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText("版本冲突");
+  await expect(name).toHaveValue("本地版本");
+  await page.getByText("放弃草稿并刷新").click();
+  await page.getByText("取消", { exact: true }).click();
+  await expect(name).toHaveValue("本地版本");
+  await page.getByText("放弃草稿并刷新").click();
+  await page.getByText("确认放弃本地草稿").click();
+  await expect(name).toHaveValue("磁盘版本");
+  await page.reload();
+  await expect(page.getByRole("status")).toContainText("修订 3");
+  await expect(name).toHaveValue("磁盘版本");
 });

@@ -19,3 +19,6 @@ test-results/
 *.zip
 *.p12
 *.key
+
+apps/desktop/src-tauri/gen/
+.pytest_cache/

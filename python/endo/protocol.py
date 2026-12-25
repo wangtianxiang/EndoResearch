@@ -44,6 +44,15 @@ def schemas(project_id):
     envelope = docs["tool-result.schema.json"]["oneOf"][-1]
     plate_result = docs["plate-result.schema.json"]["oneOf"][0]
     data = {
+        "document_catalog": "document.catalog",
+        "document_preview": "document.preview",
+        "document_create": "document.create",
+        "document_get": "document.get",
+        "document_check": "document.check",
+        "document_diff": "document.diff",
+        "document_update": "document.update",
+        "document_extract": "document.extract",
+        "document_export": "document.export",
         "omics_inspect": "omics.inspect",
         "omics_preview": "omics.preview",
         "omics_catalog": "omics.catalog",

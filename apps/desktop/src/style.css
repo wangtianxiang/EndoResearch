@@ -136,3 +136,16 @@ main:has(.wide-workspace) { max-width: 1600px }
 .omics-report .tools input[type=checkbox] { width: auto; margin-right: 6px }
 .omics-report .tools input:not([type]) { width: 200px; padding: 6px 10px }
 .omics-report button[aria-pressed=true] { color: white; background: var(--accent) }
+
+.papers p, .papers small { display: block; margin: 12px 0 }
+.papers .sources { max-height: 220px; overflow: auto; margin-bottom: 16px }
+.papers img, .papers select { max-width: 100% }
+.papers pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; background: #f5f8fa; padding: 16px }
+.papers h3, .papers button, .papers summary { overflow-wrap: anywhere }
+.papers .caution { color: #8c4613; border-left: 3px solid #cf8551; padding-left: 12px }
+.paper-columns { display: grid; grid-template-columns: minmax(140px,24%) minmax(0,1fr); gap: 14px; margin: 18px 0 }
+.paper-columns > div:first-child { background: #f3f7f9; border-radius: 12px; padding: 8px; align-self: start }
+.paper-columns button { text-align: left; font-size: 14px }
+.paper-columns button[aria-pressed=true] { background: #076c64; color: white; width: 100% }
+.paper-columns textarea { line-height: 1.8; margin-bottom: 8px }
+.papers .tools button { max-width: 100% }

@@ -1,3 +1,4 @@
+import { Manuscripts } from "./Manuscripts";
 import { Assistant } from "./Assistant";
 import { Omics } from "./Omics";
 import { Qpcr } from "./Qpcr";
@@ -22,7 +23,7 @@ function App() {
   const options = (entries: typeof recent) => entries.map(e =>
     <option key={e.id} value={e.id}>{e.title} · {e.id.slice(0, 8)}</option>);
 
-  function navigate(target: "omics" | "experiment" | "import-data" | "saved-results" | "restore" | "enlarge") {
+  function navigate(target: "papers" | "omics" | "experiment" | "import-data" | "saved-results" | "restore" | "enlarge") {
     if (target === "experiment") setAssistant(false);
     showPanel(true);
     expand(target === "restore");
@@ -81,6 +82,7 @@ function App() {
           <button disabled={busy || inFlight} onClick={() => navigate("experiment")}>继续实验</button>
           <button disabled={locked || inFlight} onClick={() => navigate("import-data")}>快捷导入</button>
           <button disabled={locked || inFlight} onClick={() => navigate("saved-results")}>查看分析历史</button>
+          <button disabled={locked || inFlight} onClick={() => navigate("papers")}>报告与论文</button>
           <button disabled={locked || inFlight} onClick={() => navigate("omics")}>组学分析</button>
         </div>}
         {store.difference && !locked && <p className="design-diff">设计变更 · {store.difference}。已保存的分析与图形保留原始数据。</p>}
@@ -104,6 +106,9 @@ function App() {
         <label htmlFor="prompt">问题草稿</label>
         <textarea id="prompt" disabled={busy || inFlight} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
         <small>当前实验 · {name.trim() || "未命名"}</small>
+        {project && <button disabled={locked || inFlight} onClick={() => {
+          window.dispatchEvent(new Event("endo:draft")); navigate("papers");
+        }}>根据问题准备报告或论文</button>}
         {project && <Assistant key={project.id} id={project.id} revision={project.revision} prompt={draft}
           busy={inFlight} wait={setInFlight} locked={locked} panel={panel} toggle={() => showPanel(!panel)} enlarge={() => navigate("restore")}
           workbench={() => navigate("experiment")} />}
@@ -122,6 +127,8 @@ function App() {
       <div hidden={assistant && !panel}>
       {assistant && wide && <button className="primary" id="restore" onClick={() => navigate("enlarge")}>返回对话</button>}
       {project && fields.design && <div>
+        <Manuscripts key={"papers-" + project.id} id={project.id} revision={project.revision}
+          disabled={locked || inFlight} assistant={assistant} prompt={draft} />
         <Omics key={"omics-" + project.id} id={project.id} revision={project.revision} disabled={locked || inFlight} />
         <Qpcr key={project.id} id={project.id} revision={project.revision} design={fields.design}
           roster={project.roster} pending={locked || inFlight} disabled={busy || inFlight} change={design => edit({ ...fields, design })} />

@@ -18,6 +18,12 @@ EndoResearch 使用手册
    :doc:`start`
    安装应用，创建第一个项目，确认数据保存在哪里。
 
+   :doc:`videos`
+   跟着带字幕的短片练习，随时暂停对照。
+
+   :doc:`reports`
+   用已有结果生成报告、论文初稿和组会幻灯片。
+
    :doc:`agent`
    用自然语言提问，了解哪些操作需要批准，在哪里核对结果。
 
@@ -50,6 +56,8 @@ EndoResearch 使用手册
 
    安装入门 <start>
    Agent <agent>
+   操作录屏 <videos>
+   报告与论文 <reports>
    板孔设计 <plates>
    qPCR <qpcr>
    组学分析 <omics>

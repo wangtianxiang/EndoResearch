@@ -15,6 +15,15 @@ class Tool:
 
 
 TOOLS = {
+    "document_catalog": Tool("document.catalog", "document.catalog", (), versioned=True),
+    "document_preview": Tool("document.preview", "document.preview", ('selection',), versioned=True),
+    "document_create": Tool("document.create", "document.create", ('selection', 'digest'), write=True),
+    "document_get": Tool("document.get", "document.get", ('document_id', 'version'), versioned=True),
+    "document_check": Tool("document.check", "document.check", ('document_id', 'version'), versioned=True),
+    "document_diff": Tool("document.diff", "document.diff", ('document_id', 'version', 'previous'), versioned=True),
+    "document_update": Tool("document.update", "document.update", ('document_id', 'version', 'changes'), write=True),
+    "document_extract": Tool("document.extract", "document.extract", ('content',), versioned=True),
+    "document_export": Tool("document.export", "document.export", ('document_id', 'version'), write=True),
     "omics_inspect": Tool("omics.inspect", "omics.inspect", ('file', 'sheet'), versioned=True),
     "omics_preview": Tool("omics.preview", "omics.preview", ('file', 'rules'), versioned=True),
     "omics_catalog": Tool("omics.catalog", "omics.catalog", (), versioned=True),
@@ -90,7 +99,7 @@ def view(alias, result, request):
     response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
     if alias in ('qpcr_qc', 'qpcr_analyze', 'analysis_list', 'analysis_get', 'stats_run'):
         return dict(response, data=result)
-    if alias.startswith("omics_") or alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
+    if alias.startswith(("document_", "omics_")) or alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
         response["artifact_refs"] = result.get("files", [])
         return dict(response, data=result)
     if alias in ("qpcr_plan", "qpcr_import"):

@@ -186,3 +186,30 @@ python -m http.server --directory build/html 8000
 维护者获得发布授权后，在任务分支同步 package.json、Tauri 配置、Cargo.toml 和 Cargo.lock 的版本，更新 README 与手册首页、安装页的下载链接。等 PR 自动合入并核对 main 验收后，再给该提交推送版本标签，例如 `v0.1.0-alpha.1`。创建任何远端标签都会触发 [Windows release](../.github/workflows/release.yml)，含连字符的标签标为预发布。不要推送临时标签或移动已发布标签。
 
 工作流在标签提交上重新运行完整 CI。仅验收成功后才下载本次运行的 Windows 制品，复算摘要，使用固定文件名生成校验清单。发布任务只上传安装包和清单，不执行其中的文件。核对 Release 说明中的下载链接、附件、版本与 SHA-256。预发布版本使用具体标签的下载地址，GitHub 的 latest 不包含预发布版。
+
+## 9. 报告、论文和复核
+
+[文档契约](../contracts/document.schema.json) 对应 [项目服务](../python/endo/documents.py)。所有下列工具需要项目 ID 和 expected_revision。写入还需 request_id 和宿主写权限。
+
+| 工具 | 权限 | 输入与返回 |
+|---|---|---|
+| document_catalog | 版本读 | 返回可选来源和历史版本 |
+| document_preview | 版本读 | selection 生成 document 和 digest |
+| document_create | 写 | 同一 selection、digest，经二次核对后返回 document_id、version |
+| document_get、document_check | 版本读 | document_id、version，返回文稿或核对清单 |
+| document_update | 写 | document_id、version、changes，返回新版本 |
+| document_diff | 版本读 | document_id、version、previous，比较两个保存版本 |
+| document_extract | 版本读 | content 为 DOCX 的 base64，只提取正文 |
+| document_export | 写 | document_id、version，返回导出目录及相对文件名 |
+
+从目录中选取真实 run_id，项目设计使用项目 ID。例如给 preview 传入以下 selection，替换占位符。
+
+```json
+{"style":"paper","language":"en","method":"none","sources":[{"kind":"project","run_id":"PROJECT_UUID"}]}
+```
+
+更新章节使用 `{"section":{"index":0,"heading":"Abstract","text":"Planned n = [[1:samples]].","locked":false}}` 作为 changes。章节下标从零开始，证据来源从一开始。索引等于当前章节数可追加章节。解锁不得同时更改已锁定正文。版本冲突时取回最新版本并展示差异，不自动重试覆盖。文档写入产生项目事件，不改变实验修订号。
+
+[证据服务](../python/endo/evidence.py) 从真实记录生成表格、文字、图注、摘要和受限指标。检验失败保留警告。切勿将已生成片段误认为经过同行审核。预览确认依赖文稿和证据快照摘要，历史导出按冻结的结果、图形和指标渲染。检查会提示设计或图形版本变化，不按创建时间猜测哪项独立分析应当替换旧稿。
+
+在线撰写复用 assistant.model 的单次 consent 与取消机制，scope_model 固定为 none。只发送用户已预览的提示正文，禁止隐式追加文件或调用写工具。模型返回值进入候选区，采纳后也须显式保存。集成测试应覆盖权限、重复写入、过期摘要、锁定、HTML 转义、恶意文件拒绝及打包后的五种格式导出。

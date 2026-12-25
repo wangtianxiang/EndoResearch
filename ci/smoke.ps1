@@ -80,6 +80,8 @@ if ($preview.data.rows[0].ct -ne '22' -or $preview.data.rows[0].line -ne 2) {
 }
 python "$root/ci/service_smoke.py" $engine $library $created.id
 if ($LASTEXITCODE -ne 0) { throw "Bundled service smoke failed" }
+python "$root/ci/mcp_smoke.py" $engine
+if ($LASTEXITCODE -ne 0) { throw "MCP stdio smoke failed" }
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

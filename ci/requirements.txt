@@ -3,3 +3,4 @@ packaging==26.4
 pluggy==1.7.0
 Pygments==2.21.1
 pytest==8.4.2
+pyinstaller==6.16.0 ; sys_platform == "win32"

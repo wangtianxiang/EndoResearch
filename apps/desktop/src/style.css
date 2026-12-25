@@ -39,3 +39,13 @@ input, textarea { width: 100%; border: 1px solid #aebfc9; margin: 8px 0 20px; re
   nav { grid-row: 2; grid-column: 1 / -1; justify-self: center }
   section { padding: 22px }
 }
+main:has(.library) { margin: 24px auto }
+.library { padding: 20px 28px; margin-bottom: 16px }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.row + .row { margin-top: 12px }
+.row strong { overflow-wrap: anywhere; min-width: 0 }
+.row input, .row small { margin: 0; min-width: 0 }
+.row button, .row small { flex: none }
+select { width: 64%; padding: 9px; font: inherit; border: 1px solid var(--line); border-radius: 8px }
+button:disabled { opacity: .5; cursor: default }
+[role=alert] { color: #9c3412; margin-top: 10px }

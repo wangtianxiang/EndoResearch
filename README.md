@@ -10,7 +10,7 @@
 
 ## 开发与验证
 
-当前版本提供普通模式和 Agent 模式的离线窗口。实验名称与问题草稿仅在窗口内保留，尚未接入模型、持久化或科学计算。
+当前版本提供普通模式和 Agent 模式的离线窗口。桌面端可新建、打开本地项目，尚未接入模型或科学计算。浏览器预览仅支持临时草稿。
 
 使用 Node.js 22.12+、pnpm 10 和 Python 3.12，在仓库根目录执行以下命令。
 
@@ -37,3 +37,23 @@ pnpm desktop:smoke
 ```
 
 构建生成未签名的 `out/installers/*-setup.exe`。重复构建前移走该目录及 `apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/` 中的旧产物。启动检查运行本次编译的应用，等待前端就绪并验证正常退出。CI 成功后会上传安装包及 SHA256SUMS.txt。安装、卸载及无开发工具的干净系统验收需另行进行。缺少 WebView2 的设备安装时可能需要联网。
+
+## 本地项目
+
+Windows 桌面端输入项目名称后点击“新建项目”。未关联项目时，新建会保留当前输入。已打开项目时，新建从空白开始。通过“打开项目”选择已有项目。实验名称与问题草稿停止编辑 400 毫秒后自动保存，状态显示最新修订。撤销将上次保存前的内容写入新修订。并发修改冲突时可另存为新项目。
+
+应用启动时打开上次项目，并尝试从 WebView 本地缓存恢复未提交的输入。请等到显示“已保存”再退出。缓存和 SQLite 历史均未加密，清空输入不会擦除历史。
+
+项目库位于 `%LOCALAPPDATA%\com.wangtianxiang.endoresearch\projects`。每个项目使用独立 UUID 目录，含 `project.sqlite`、`raw`、`derived`、`figures`、`exports`。关闭应用后备份整个目录。数据库使用 WAL，升级版本 1 时先创建 SQLite 备份。项目目录应由当前用户独占。
+
+### 命令行
+
+在仓库的 `python` 目录使用 Python 3.12。以下 PowerShell 命令在临时项目库创建示例并重新打开。
+
+```powershell
+$library = Join-Path $env:TEMP 'EndoDemo'
+$item = '{"op":"create","title":"Demo"}' | python -m endo.cli $library | ConvertFrom-Json
+@{op='open';id=$item.id} | ConvertTo-Json -Compress | python -m endo.cli $library
+```
+
+每次调用通过标准输入接收一个 UTF-8 JSON 对象，格式见 [请求定义](contracts/project.schema.json)。新建、打开、保存和撤销返回项目及实验 ID、标题、修订、实验名称和问题草稿。list 返回 projects 列表。index_raw 首次登记 raw 目录中普通文件的 SHA-256，返回 hashes，后续检测到文件修改或缺失会报错。调用方应检查返回的 error 字段。STALE_REVISION 附带 current 最新快照，PROJECT_ERROR 表示输入、文件或存储异常。

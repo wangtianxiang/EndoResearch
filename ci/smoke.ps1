@@ -3,6 +3,16 @@ $root = Split-Path $PSScriptRoot -Parent
 $files = @(Get-ChildItem "$root/out/installers/*-setup.exe" -File)
 if ($files.Count -ne 1) { throw 'Expected one NSIS installer' }
 $exe = "$root/apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/endoresearch.exe"
+$engine = Join-Path (Split-Path $exe) 'engine/endo/endo.exe'
+$library = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+$created = '{"op":"create","title":"Synthetic"}' | & $engine $library | ConvertFrom-Json
+if (!$created.id) { throw 'Could not create project' }
+$saved = @{op='save';id=$created.id;revision=1;name='Test';draft='Note'} |
+    ConvertTo-Json -Compress | & $engine $library | ConvertFrom-Json
+$opened = @{op='open';id=$created.id} | ConvertTo-Json -Compress | & $engine $library | ConvertFrom-Json
+if ($saved.revision -ne 2 -or $opened.name -ne 'Test' -or $opened.experiment_id -ne $created.experiment_id) {
+    throw 'Project round trip failed'
+}
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

@@ -33,6 +33,7 @@ def build() -> None:
          "--name", "endo", "--paths", "python", "--distpath", str(engine),
          "--hidden-import", "matplotlib.backends.backend_svg",
          "--hidden-import", "matplotlib.backends.backend_pdf",
+         "--collect-data", "docx", "--collect-data", "pptx", "--collect-data", "reportlab",
          "--collect-submodules", "fontTools.ttLib.tables",
          "--add-data", str(ROOT / "python/endo/omics_plots.py") + ":endo",
          "--add-data", str(ROOT / "python/endo/omics_stats.py") + ":endo",

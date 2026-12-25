@@ -60,6 +60,14 @@ def smoke(engine, library, key):
     for suffix in ("analyze.py", "replay.py", "volcano.png", "heatmap.svg", "pca.pdf"):
         if not any(f.endswith("/" + suffix) for f in out["files"]):
             raise RuntimeError("Incomplete matrix export")
+    selection = dict(style="paper", language="zh", method="none",
+                     sources=[dict(kind="omics", run_id=saved["run_id"])])
+    draft = call("document_preview", selection=selection)
+    doc = call("document_create", selection=selection, digest=draft["digest"], request_id="paper")
+    output = call("document_export", **doc, request_id="publish")
+    for suffix in ("report.docx", "report.pdf", "report.md", "report.html", "slides.pptx", "evidence.json"):
+        if not any(path.endswith("/" + suffix) for path in output["files"]):
+            raise RuntimeError("Incomplete report package")
 
 
 if __name__ == "__main__":

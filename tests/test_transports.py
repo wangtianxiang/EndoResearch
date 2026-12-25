@@ -1,6 +1,6 @@
 """Exercise the public transports against a single synthetic project."""
 import asyncio
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import timedelta
 import json
 from pathlib import Path
@@ -16,7 +16,18 @@ from python.endo.projects import handle
 from python.endo.tools import TOOLS
 
 
-def test_concurrent_processes_replay_and_reopen(tmp_path):
+@contextmanager
+def checkpoint(capsys, label):
+    """Report the failing transport step without logging payloads or local paths."""
+    try:
+        yield
+    except Exception as exc:
+        with capsys.disabled():
+            print(f"\n::error::Transport check failed at {label} ({type(exc).__name__})", flush=True)
+        raise
+
+
+def test_concurrent_processes_replay_and_reopen(tmp_path, capsys):
     root = tmp_path / "共享 项目"
     created = handle(root, dict(op="create", title="Synthetic", draft="private-draft-sentinel"))
     key = created["id"]
@@ -36,11 +47,13 @@ def test_concurrent_processes_replay_and_reopen(tmp_path):
     async def run():
         async with stdio_client(params) as (reader, writer), ClientSession(
                 reader, writer, read_timeout_seconds=timedelta(seconds=30)) as client:
-            await client.initialize()
-            await client.list_tools()
+            with checkpoint(capsys, "MCP initialization"):
+                await client.initialize()
+                await client.list_tools()
 
             async def mcp(name, args):
-                reply = await client.call_tool(name, args)
+                with checkpoint(capsys, "MCP write session " + name):
+                    reply = await client.call_tool(name, args)
                 data = reply.structuredContent
                 assert reply.isError == ("error" in data)
                 assert "private-draft-sentinel" not in json.dumps(data)
@@ -78,7 +91,8 @@ def test_concurrent_processes_replay_and_reopen(tmp_path):
             events = await mcp("project_changes", dict(context, after=0))
             assert [e["revision"] for e in events["data"]["events"] if e["op"] == "plate.swap"] == [2, 3]
 
-    asyncio.run(asyncio.wait_for(run(), timeout=120))
+    with checkpoint(capsys, "writer competition"):
+        asyncio.run(asyncio.wait_for(run(), timeout=120))
     reopened = handle(root, dict(op="open", id=key))
     assert reopened["revision"] == 3 and reopened["layout"] == created["layout"]
     assert reopened["draft"] == created["draft"]
@@ -89,7 +103,7 @@ def test_concurrent_processes_replay_and_reopen(tmp_path):
     db.rename(db.with_suffix(".closed"))
 
 
-def test_read_only_snapshot_matches_host_and_assistant(tmp_path):
+def test_read_only_snapshot_matches_host_and_assistant(tmp_path, capsys):
     from base64 import b64encode
     from shutil import copytree
 
@@ -120,24 +134,28 @@ def test_read_only_snapshot_matches_host_and_assistant(tmp_path):
     async def read_back():
         async with stdio_client(params) as (reader, writer), ClientSession(
                 reader, writer, read_timeout_seconds=timedelta(seconds=30)) as client:
-            await client.initialize()
-            await client.list_tools()
+            with checkpoint(capsys, "MCP initialization"):
+                await client.initialize()
+                await client.list_tools()
             for name, fields in [("qpcr_qc", source), ("analysis_get", run), ("stats_run", dict(run, method="welch")),
                                  ("analysis_list", {}), ("figure_list", run)]:
                 inputs = dict(project_id=key, expected_revision=1, **fields)
                 payload = dict(tool=name, **inputs)
-                result = await client.call_tool(name, inputs)
-                assert not result.isError
-                out = await asyncio.to_thread(subprocess.check_output, [sys.executable, *args], cwd=cwd,
-                                              input=json.dumps(payload).encode(), timeout=30)
-                assert result.structuredContent == json.loads(out)
-                data = result.structuredContent["data"]
-                assert data == local(TOOLS[name].op, **fields)
-                if name in ("analysis_list", "figure_list"):
-                    assert handle(root, dict(op="assistant.tool", id=key, payload=payload))["data"] == data
-                if name == "figure_list":
-                    assert [v["spec"]["color"] for v in data["figures"]] == ["#2666c9", "#008888"]
+                with checkpoint(capsys, "read-only MCP " + name):
+                    result = await client.call_tool(name, inputs)
+                    assert not result.isError
+                with checkpoint(capsys, "CLI and host parity " + name):
+                    out = await asyncio.to_thread(subprocess.check_output, [sys.executable, *args], cwd=cwd,
+                                                  input=json.dumps(payload).encode(), timeout=30)
+                    assert result.structuredContent == json.loads(out)
+                    data = result.structuredContent["data"]
+                    assert data == local(TOOLS[name].op, **fields)
+                    if name in ("analysis_list", "figure_list"):
+                        assert handle(root, dict(op="assistant.tool", id=key, payload=payload))["data"] == data
+                    if name == "figure_list":
+                        assert [v["spec"]["color"] for v in data["figures"]] == ["#2666c9", "#008888"]
             denied = await client.call_tool("figure_update", {k: v for k, v in proposal.items() if k != "tool"})
             assert denied.isError and denied.structuredContent["error"] == "PERMISSION_DENIED"
 
-    asyncio.run(asyncio.wait_for(read_back(), timeout=120))
+    with checkpoint(capsys, "snapshot readback"):
+        asyncio.run(asyncio.wait_for(read_back(), timeout=120))

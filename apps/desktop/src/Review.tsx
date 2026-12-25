@@ -131,7 +131,7 @@ export function History({ id, revision, tick }: Project & { tick: number }) {
     void load().catch(() => { if (active) fail(true); });
     return () => { active = false; };
   }, [id, revision, tick, open, selected]);
-  return <details onToggle={e => toggle(e.currentTarget.open)}>
+  return <details id="saved-results" onToggle={e => toggle(e.currentTarget.open)}>
     <summary>分析历史与统计</summary>
     {error ? <p>读取失败，请重新展开。</p> : !runs.length ? <p>尚无分析，请在导入预览后运行质控并复核。</p> :
       <select aria-label="分析版本" value={selected || runs[0].run_id} onChange={e => select(e.target.value)}>

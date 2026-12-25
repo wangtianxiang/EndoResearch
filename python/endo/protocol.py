@@ -8,7 +8,7 @@ from .projects import call_tool
 from .tools import TOOLS
 
 
-def inputs(project_id):
+def schemas(project_id):
     """Inline only bundled schemas. No network or request-controlled references."""
     folder = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[2]
     docs = {f.name: json.loads(f.read_text(encoding="utf8")) for f in (folder / "contracts").glob("*.schema.json")}
@@ -40,7 +40,34 @@ def inputs(project_id):
         if tool.write:
             props["request_id"] = fields["request_id"]
         result[alias] = dict(type="object", required=list(props), properties=props, additionalProperties=False)
-    return result
+    # Describe successful structuredContent per tool. Business errors use isError.
+    envelope = docs["tool-result.schema.json"]["oneOf"][-1]
+    plate_result = docs["plate-result.schema.json"]["oneOf"][0]
+    data = {
+        "project_open": "summary", "project_get_context": "summary", "experiment_update": "summary",
+        "history_undo": "summary", "plate_design": "summary", "project_changes": "changes",
+        "sample_list": "roster", "plate_export": "mix", "mix_calculate": "mix", "mix_export": "mix",
+        "qpcr_plan": "qpcr.plan", "qpcr_import": "qpcr.preview", "qpcr_qc": "analysis.check",
+        "qpcr_analyze": "analysis.saved", "analysis_list": "analysis.list", "analysis_get": "analysis.report",
+        "stats_run": "analysis.statistics", "figure_list": "figure.list", "figure_create": "figure.saved",
+        "figure_update": "figure.saved", "figure_preview": "figure.preview", "figure_export": "figure.files",
+        "raw_index": "index",
+    }
+    outputs = {}
+    for alias in TOOLS:
+        if alias in ("plate_get", "plate_move", "plate_lock"):
+            outputs[alias] = dict(type="object", **expand(plate_result, "plate-result.schema.json"))
+            continue
+        prefix, _, key = data[alias].rpartition(".")
+        source = (prefix or "tool-result") + ".schema.json"
+        body = expand(docs[source]["$defs"][key], source)
+        props = dict(envelope["properties"], data=body)
+        outputs[alias] = expand(dict(envelope, type="object", properties=props), "tool-result.schema.json")
+    return result, outputs
+
+
+def inputs(project_id):
+    return schemas(project_id)[0]
 
 
 def configuration(root, grant):
@@ -61,13 +88,13 @@ async def serve(root, grant):
     from mcp.server.lowlevel import Server
     from mcp.server.stdio import stdio_server
 
-    schemas = inputs(grant.project_id)
+    requests, responses = schemas(grant.project_id)
     server = Server("endoresearch")
 
     @server.list_tools()
     async def tools():
         return [types.Tool(name=k, description=t.name + (" (write)" if t.write else " (read only)"),
-                           inputSchema=schemas[k], annotations=types.ToolAnnotations(
+                           inputSchema=requests[k], outputSchema=responses[k], annotations=types.ToolAnnotations(
                                readOnlyHint=not t.write, openWorldHint=False))
                 for k, t in TOOLS.items() if grant.writable or not t.write]
 

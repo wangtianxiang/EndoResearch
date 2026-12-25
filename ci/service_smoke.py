@@ -14,6 +14,9 @@ def smoke(engine, library, key):
         result = subprocess.run(command, input=json.dumps(payload).encode(), capture_output=True, check=True)
         return json.loads(result.stdout)["data"]
 
+    printed = call("plate_export", plate=1, request_id="print")
+    if not printed["rows"]:
+        raise RuntimeError("Plate report missing rows")
     lines = ["sample,group,gene,ct"]
     for i, value in enumerate([24, 26, 23, 25]):
         name = f"S{i},{i//2}"

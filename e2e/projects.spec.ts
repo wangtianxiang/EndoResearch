@@ -138,6 +138,8 @@ test("mix summary follows plate scope, rejects invalid inputs and exports", asyn
   await page.getByText("新建项目", { exact: true }).click();
   const summary = page.locator(".mix-summary");
   await expect(summary).toContainText("总量 13200 μL");
+  await page.getByText("导出本板 SVG / PDF / CSV").click();
+  await expect(summary).toContainText("exports/plate-1-r1-", { timeout: 15000 });
   await page.getByLabel("配液汇总范围").selectOption("all");
   await expect(summary).toContainText("总量 26400 μL");
   await page.getByText("配液参数", { exact: true }).click();

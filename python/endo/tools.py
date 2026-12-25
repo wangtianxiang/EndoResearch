@@ -37,6 +37,7 @@ TOOLS = {
     "plate_design": Tool("plate.design", "plate.arrange", ("mode",), write=True),
     "plate_lock": Tool("plate.lock", "plate.lock", ("object_id", "well"), write=True),
     "mix_calculate": Tool("mix.calculate", "mix.calculate", ("scope", "plate"), versioned=True),
+    "plate_export": Tool("plate.export", "plate.export", ("plate",), write=True),
     "mix_export": Tool("mix.export", "mix.export", ("scope", "plate"), write=True),
     "raw_index": Tool("raw.index", "index_raw", write=True),
     "history_undo": Tool("history.undo", "undo", write=True),
@@ -96,12 +97,12 @@ def view(alias, result, request):
         response["object_id"] = result["experiment_id"]
     elif alias == "project_changes":
         data = dict(events=result["events"], cursor=result["cursor"])
-    elif alias in ("mix_calculate", "mix_export"):
+    elif alias in ("mix_calculate", "mix_export", "plate_export"):
         if result["errors"]:
             return error("INVALID_MIX", "design", "Check mix parameters", warnings=result["errors"])
         response["warnings"] = result["warnings"]
         if "filename" in result:
-            response["artifact_refs"] = [result["filename"]]
+            response["artifact_refs"] = result.get("files", [result["filename"]])
         data = {key: result[key] for key in ("rows", "total", "events", "solvent")}
     elif alias == "raw_index":
         data = result

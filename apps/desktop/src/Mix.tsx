@@ -43,10 +43,12 @@ function Sheet({ query }: { query: Query }) {
       .catch(() => { if (active) fail(true); });
     return () => { active = false; };
   }, [query]);
-  async function exportSheet() {
+  async function exportSheet(layout = false) {
     setBusy(true);
     try {
-      show(await request(query, "mix.export"));
+      const { id, revision, plate } = query;
+      show(layout ? await call<Report>({ op: "plate.export", id, revision, plate }) :
+        await request(query, "mix.export"));
     } catch {
       fail(true);
     } finally {
@@ -70,7 +72,10 @@ function Sheet({ query }: { query: Query }) {
       </table>
     </div>
     <small>母液与稀释液合计为加样液。总量包含培养基和加样液，已计余量。</small>
-    <button className="primary" disabled={busy} onClick={exportSheet}>导出配液单 CSV</button>
+    <div className="tools">
+      {query.scope === "plate" && <button disabled={busy} onClick={() => void exportSheet(true)}>导出本板 SVG / PDF / CSV</button>}
+      <button className="primary" disabled={busy} onClick={() => void exportSheet()}>导出配液单 CSV</button>
+    </div>
     {report.filename && <p aria-live="polite">已保存到项目目录 exports/{report.filename}</p>}
   </>;
 }

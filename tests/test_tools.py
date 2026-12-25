@@ -35,6 +35,8 @@ def project(tmp_path):
 def test_contracts_and_shared_revisions(tmp_path, project, contracts):
     inputs, outputs = contracts
     key = project["id"]
+    from python.endo.protocol import schemas
+    _, results = schemas(key)
     seen = set()
 
     def send(tool, **fields):
@@ -48,6 +50,8 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
             assert denied["error"] == "PERMISSION_DENIED"
         result = call_tool(tmp_path, Grant(key, True), request)
         outputs.validate(result)
+        if "error" not in result:
+            Draft202012Validator(results[tool]).validate(result)
         assert "hidden" not in json.dumps(result)
         return result
 
@@ -126,6 +130,16 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
     assert all(p.stat().st_size for p in files) and len(files) == 4
     assert files[2].read_bytes().startswith(b"%PDF")
     assert run_id in files[3].read_text(encoding="utf-8-sig")
+    plate_request = dict(plate=2, expected_revision=6, request_id="print-plate")
+    printed = send("plate_export", **plate_request)
+    assert send("plate_export", **plate_request) == printed
+    assert send("plate_export", **dict(plate_request, plate=1))["error"] == "REQUEST_ID_REUSED"
+    svg, pdf, csv = [folder / "exports" / name for name in printed["artifact_refs"]]
+    assert len({svg.parent, pdf.parent, csv.parent}) == 1
+    assert "Plate 2" in svg.read_text(encoding="utf8") and pdf.read_bytes().startswith(b"%PDF")
+    assert "板 2" in csv.read_text(encoding="utf-8-sig")
+    assert printed["data"] == send("mix_calculate", plate=2, expected_revision=6, scope="plate")["data"]
+    assert send("plate_export", plate=99, expected_revision=6, request_id="invalid")["error"] == "INVALID_REQUEST"
     assert seen == TOOLS.keys()
     assert send("experiment_update", expected_revision=6, request_id="draft",
                 design=dict(design, n=""))["warnings"]
@@ -170,3 +184,26 @@ def test_competing_cli_writes_have_one_winner(tmp_path, project):
     assert sorted(r.get("error", "") for r in replies) == ["", "STALE_REVISION"]
     assert all(r["revision"] == 2 for r in replies)
     assert handle(tmp_path, dict(op="project.changes", id=key, after=1))["cursor"] == 2
+
+
+def test_layout_report_fails_atomically(tmp_path, project, monkeypatch):
+    from matplotlib.figure import Figure
+
+    key = project["id"]
+    command = dict(tool="plate_export", project_id=key, expected_revision=1, plate=1, request_id="retry")
+    grant = Grant(key, True)
+    original = Figure.savefig
+
+    def interrupt(self, path, **kwargs):
+        if path.suffix == ".pdf":
+            raise OSError
+        original(self, path, **kwargs)
+
+    monkeypatch.setattr(Figure, "savefig", interrupt)
+    assert call_tool(tmp_path, grant, command)["error"] == "INVALID_REQUEST"
+    assert not list((tmp_path / key / "exports").iterdir())
+    monkeypatch.undo()
+    receipt = call_tool(tmp_path, grant, command)
+    assert len(receipt["artifact_refs"]) == 3
+    assert receipt == call_tool(tmp_path, grant, command)
+    assert len(list((tmp_path / key / "exports").iterdir())) == 1

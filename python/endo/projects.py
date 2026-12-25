@@ -164,6 +164,17 @@ def open_project(root, request, *, summary=False, scoped=False):
             return qpcr.plan(current, request["plate"])
         if op == "qpcr.import":
             return preview.read(request["file"], request["mapping"], current["design"]["qpcr"]["size"])
+        if op == "plate.export":
+            if "request_id" not in request:
+                raise ValueError
+            from . import plate_report
+            plate = request["plate"]
+            report = mix.calculate(current, "plate", plate)
+            if not report["errors"]:
+                report["files"] = plate_report.export(safe(folder / "exports"), current, report, plate)
+                report["filename"] = report["files"][0].split("/")[0]
+                audit.record(db, original, revision, scoped, report)
+            return report
         if op in ("mix.calculate", "mix.export"):
             scope, plate = request["scope"], request["plate"]
             report = mix.calculate(current, scope, plate)

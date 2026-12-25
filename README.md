@@ -111,15 +111,16 @@ CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标�
 | `project_open`、`project_get_context` | 读 | 项目摘要，后者另含实验设计。两者均省略名称和问题草稿 |
 | `sample_list` | 读 | 实验 ID、样本清单及校验信息 |
 | `project_changes` | 读 | 从 `after: 0` 开始，后续传回上次的 `cursor`，每页最多 100 条事件 |
-| `experiment_update` | 写 | 提交完整 `design`，保留原实验名称和问题草稿 |
+| `experiment_update` | 写 | 项目级授权仅适用于现有实验。新建由桌面或可信本地 CLI 的 create 执行，MCP 不授予库级创建权限。提交完整 `design`，保留原实验名称和问题草稿 |
 | `plate_design`、`plate_lock` | 写 | 用 `mode` 排板，或用 `object_id` 和 `well` 切换锁孔。丢弃失效布局需要在桌面确认 |
+| `plate_export` | 写 | `plate.export` 按 `plate`（从 1 开始）导出同一修订的 layout.svg、layout.pdf 与 summary.csv，返回相对路径 `artifact_refs`。需 `expected_revision` 和 `request_id` |
 | `mix_calculate`、`mix_export` | 读、写 | 指定 `expected_revision`、`scope` 和 `plate`，导出时返回 CSV 文件名 |
 | `raw_index` | 写 | 核验原始文件，仅返回文件数量 |
 | `history_undo` | 写 | 撤销上次项目修订，包含该修订中的文本修改 |
 
 项目创建与库列表由宿主管理。修订写入、导出和原始文件索引会产生事件。后两项不递增项目修订。旧项目从启用记录后的首次写入开始提供事件。桌面窗口可见时每两秒检查当前项目的修订，恢复焦点时也会检查。无未保存修改时自动载入最新版本。有草稿冲突时暂停自动保存，可输入新项目名称另存表单内容，或二次确认放弃草稿。另存会生成新的实验，不复制原始文件、手动排板和历史。
 
-参见[输入格式](contracts/tool.schema.json)与[结果格式](contracts/tool-result.schema.json)。这是本地单次调用接口，尚未提供 MCP 协议或模型接入。
+参见[输入格式](contracts/tool.schema.json)与[结果格式](contracts/tool-result.schema.json)。独立 MCP 服务使用相同的工具注册表。tools/list 提供每项工具的输入和成功结果 schema，业务错误使用 isError。
 
 ## qPCR 实验设计与排板
 

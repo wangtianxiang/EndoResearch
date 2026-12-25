@@ -34,14 +34,20 @@ def validate(spec, run):
             raise ValueError
 
 
+def report_font():
+    from matplotlib import font_manager
+    fonts = {f.name for f in font_manager.fontManager.ttflist}
+    preferred = ("Microsoft YaHei", "SimHei", "Noto Sans CJK SC", "Noto Sans CJK JP")
+    return next((f for f in preferred if f in fonts), "DejaVu Sans")
+
+
 def render(run, spec, formats):
-    from matplotlib import rc_context, font_manager
+    from matplotlib import rc_context
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
-    fonts = {f.name for f in font_manager.fontManager.ttflist}
-    font = next((f for f in ("Microsoft YaHei", "SimHei", "Noto Sans CJK SC") if f in fonts), "DejaVu Sans")
-    with rc_context({"font.family": font, "font.size": spec["font"], "pdf.fonttype": 42,
+    font = report_font()
+    with rc_context({"font.family": font, "font.size": spec["font"], "pdf.fonttype": 3 if font.startswith("Noto Sans CJK") else 42,
                      "text.usetex": False, "text.parse_math": False, "svg.fonttype": "path"}):
         fig = Figure(figsize=(spec["width"]/100, spec["height"]/100), dpi=100, layout="constrained")
         FigureCanvasAgg(fig)

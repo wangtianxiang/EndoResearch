@@ -38,16 +38,17 @@
             { "$ref": "#/$defs/changes" },
             { "$ref": "#/$defs/roster" },
             { "$ref": "#/$defs/mix" },
-            {
-              "required": ["file_count"], "additionalProperties": false,
-              "properties": { "file_count": { "$ref": "#/$defs/count" } }
-            }
+            { "$ref": "#/$defs/index" }
           ]
         }
       }
     }
   ],
   "$defs": {
+    "index": {
+      "required": ["file_count"], "additionalProperties": false,
+      "properties": { "file_count": { "$ref": "#/$defs/count" } }
+    },
     "strings": { "type": "array", "items": { "type": "string" } },
     "count": { "type": "integer", "minimum": 0 },
     "summary": {

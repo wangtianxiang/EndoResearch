@@ -32,6 +32,14 @@
       },
       "required": ["file", "mapping", "expected_revision"]
     },
+    {
+      "$ref": "#/$defs/write",
+      "properties": {
+        "tool": { "const": "plate_export" },
+        "plate": { "$ref": "project.schema.json#/properties/plate" }
+      },
+      "required": ["plate"]
+    },
     { "$ref": "plate-tool.schema.json" },
     { "properties": { "tool": { "enum": ["project_open", "project_get_context", "sample_list"] } } },
     {

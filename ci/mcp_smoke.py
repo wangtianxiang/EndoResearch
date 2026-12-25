@@ -18,7 +18,9 @@ async def exercise(command, folder, key, revision):
         async with stdio_client(params) as (read, send), ClientSession(read, send) as client:
             info = await client.initialize()
             assert info.serverInfo.name == "endoresearch"
-            names = [t.name for t in (await client.list_tools()).tools]
+            registered = (await client.list_tools()).tools
+            assert all(t.outputSchema and t.outputSchema.get("type") == "object" for t in registered)
+            names = [t.name for t in registered]
             assert len(set(names)) == len(names) and "qpcr_qc" in names and "plate_get" in names
             assert ("plate_move" in names) == write
             target = dict(project_id=key, object_id="plate01")

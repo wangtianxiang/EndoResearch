@@ -3,7 +3,9 @@
   "type": "object",
   "required": ["op"],
   "properties": {
-    "op": { "enum": ["list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock"] },
+    "op": { "enum": ["list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock", "mix.calculate", "mix.export"] },
+    "scope": { "enum": ["plate", "all", "events"] },
+    "plate": { "type": "integer", "minimum": 1 },
     "source": { "type": "integer", "minimum": 0 },
     "target": { "type": "integer", "minimum": 0 },
     "mode": { "enum": ["balanced", "sequential"] },
@@ -16,12 +18,13 @@
     "draft": { "type": "string", "maxLength": 10000 }
   },
   "allOf": [
+    { "if": { "properties": { "op": { "enum": ["mix.calculate", "mix.export"] } } }, "then": { "required": ["scope", "plate"] } },
     { "if": { "properties": { "op": { "const": "plate.arrange" } } }, "then": { "required": ["mode"] } },
     { "if": { "properties": { "op": { "const": "plate.lock" } } }, "then": { "required": ["source"] } },
     { "if": { "properties": { "op": { "const": "plate.swap" } } }, "then": { "required": ["source", "target"] } },
     { "if": { "properties": { "op": { "const": "create" } } }, "then": { "required": ["title"] } },
     { "if": { "properties": { "op": { "const": "open" } } }, "then": { "required": ["id"] } },
-    { "if": { "properties": { "op": { "enum": ["save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock"] } } }, "then": { "required": ["id", "revision"] } },
+    { "if": { "properties": { "op": { "enum": ["save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock", "mix.calculate", "mix.export"] } } }, "then": { "required": ["id", "revision"] } },
     { "if": { "properties": { "op": { "const": "save" } } }, "then": { "required": ["name", "draft"] } }
   ]
 }

@@ -81,3 +81,9 @@ code { white-space: nowrap }
 .well text { text-anchor: middle; font-size: 14px; fill: #192f41 }
 .well:hover { background: white }
 .well-info { padding: 12px 0; overflow-wrap: anywhere }
+.mix-fields, .mix-summary { padding: 16px; background: #f5f8fa; border-radius: 10px; margin: 16px 0 }
+.mix-summary { overflow-wrap: anywhere }
+.mix-summary select { width: auto }
+.mix-summary p, .mix-summary small { display: block; margin: 10px 0 }
+.mix-summary .warning { color: #88430a }
+.mix-summary table { min-width: 740px; font-variant-numeric: tabular-nums }

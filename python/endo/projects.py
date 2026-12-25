@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from . import plates
+from . import mix, plates
 from .design import check_shape, defaults, generate
 
 
@@ -127,13 +127,19 @@ def open_project(root, request, *, summary=False):
             snapshot(db, key)
             db.commit()
         op = request["op"]
-        db.execute("BEGIN" if op == "open" else "BEGIN IMMEDIATE")
+        db.execute("BEGIN" if op in ("open", "mix.calculate") else "BEGIN IMMEDIATE")
         current = snapshot(db, key)
         if op == "open":
             return current
         revision = current["revision"]
         if type(request["revision"]) is not int or request["revision"] != revision:
             raise Conflict(current)
+        if op in ("mix.calculate", "mix.export"):
+            scope, plate = request["scope"], request["plate"]
+            report = mix.calculate(current, scope, plate)
+            if op == "mix.export" and not report["errors"]:
+                report["filename"] = mix.export(safe(folder / "exports"), current, report, scope, plate)
+            return report
         saved, previous = history_state(db, revision)
         parent = revision
         if op == "undo" and previous is not None:
@@ -163,7 +169,10 @@ def open_project(root, request, *, summary=False):
             return {"hashes": hashes}
         else:
             raise ValueError
-        design = check_shape(data.get("design", current["design"]))
+        draft = data.get("design", current["design"])
+        if isinstance(draft, dict) and "mix" not in draft:
+            draft = dict(draft, mix=current["design"]["mix"])
+        design = check_shape(draft)
         db.execute("INSERT INTO history VALUES(?,?,?,?)",
                    (revision + 1, text(data["name"], 100), text(data["draft"], 10000),
                     json.dumps(design)))

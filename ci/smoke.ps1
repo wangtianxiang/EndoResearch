@@ -32,6 +32,13 @@ if ($moved.revision -ne 4 -or !$updated.layout.wells[0][0] -or
     $reopened.layout.wells[0][0] -ne $updated.layout.wells[12][0]) {
     throw 'Cross-plate swap did not persist'
 }
+$sheet = @{op='mix.export';id=$created.id;revision=4;plate=1;scope='all'} |
+    ConvertTo-Json -Compress | & $engine $library | ConvertFrom-Json
+if ($sheet.total -ne '30800' -or $sheet.rows.Count -ne 4 -or !$sheet.filename) {
+    throw 'Mix summary failed'
+}
+$csv = Join-Path $library "$($created.id)/exports/$($sheet.filename)"
+if (@(Import-Csv -LiteralPath $csv).Count -ne 4) { throw 'Mix CSV export failed' }
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

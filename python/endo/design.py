@@ -4,6 +4,11 @@ from decimal import Decimal
 from uuid import UUID, uuid5
 
 
+def mix_defaults():
+    return dict(compound="示例化合物", vehicle="乙醇", stock="100", overage="10",
+                vehiclePct="100", mediumPct="0", limit="0.1", minimum="0.1", events="1")
+
+
 def defaults(experiment):
     groups = [
         dict(id=str(uuid5(UUID(experiment), f"group:{index}")), label=label,
@@ -13,18 +18,21 @@ def defaults(experiment):
         ])
     ]
     return dict(source="", period="", batch="", n="6", repeats="1", plate="12",
-                volume="1000", addition="1", groups=groups)
+                volume="1000", addition="1", groups=groups, mix=mix_defaults())
 
 
 def check_shape(design):
     """Allow incomplete field edits, but never persist unusable structures."""
     keys = {"source", "period", "batch", "n", "repeats", "plate", "volume", "addition"}
-    if not isinstance(design, dict) or set(design) != keys | {"groups"}:
+    if not isinstance(design, dict) or set(design) - {"mix"} != keys | {"groups"}:
+        raise ValueError
+    mix = design.get("mix", mix_defaults())
+    if not isinstance(mix, dict) or mix.keys() != mix_defaults().keys():
         raise ValueError
     groups = design["groups"]
     if not isinstance(groups, list) or not 1 <= len(groups) <= 32:
         raise ValueError
-    values = [design[k] for k in keys]
+    values = [design[k] for k in keys] + list(mix.values())
     seen = set()
     for group in groups:
         if not isinstance(group, dict) or set(group) != {"id", "label", "concentration", "unit"}:
@@ -36,7 +44,7 @@ def check_shape(design):
         values.extend(group.values())
     if any(not isinstance(v, str) or len(v) > 100 or "\0" in v for v in values):
         raise ValueError
-    return design
+    return dict(design, mix=mix)
 
 
 def number(value):

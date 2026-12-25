@@ -27,6 +27,9 @@ EndoResearch 使用手册
    :doc:`qpcr`
    导入示例文件，检查列映射、异常标记和归一化结果。
 
+   :doc:`omics`
+   复用供应商表格模板，查看差异倍数、质控、PCA、火山图和热图。
+
    :doc:`statistics`
    选择统计方法，查看效应量，保存和导出图形版本。
 
@@ -49,5 +52,6 @@ EndoResearch 使用手册
    Agent <agent>
    板孔设计 <plates>
    qPCR <qpcr>
+   组学分析 <omics>
    统计与绘图 <statistics>
    帮助 <help>

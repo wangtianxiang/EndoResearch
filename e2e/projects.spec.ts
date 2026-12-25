@@ -277,7 +277,7 @@ test("review before saving a traceable expression run and reopen statistics", as
   await expect(page.getByText(/已导出至 exports/)).toBeVisible({ timeout: 15000 });
   const send = client(info.outputPath("library"));
   const id = JSON.parse(send('{"op":"list"}')).projects[0].id;
-  const run_id = await page.getByLabel("分析版本").inputValue();
+  const run_id = await page.getByLabel("分析版本", { exact: true }).inputValue();
   const version = page.getByLabel("图形版本");
   const title = page.getByLabel("图标题");
   const original = await version.inputValue();
@@ -441,4 +441,47 @@ test("recent projects and keyboard shortcuts preserve the shared workspace", asy
     await page.setViewportSize({ width, height: 768 });
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width);
   }
+});
+
+test("omics templates, QC, plots and saved analysis across sessions", async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1080, height: 760 });
+  await page.getByLabel("项目名称").fill("组学练习");
+  await page.getByText("新建项目", { exact: true }).click();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("组学分析").click();
+  const file = page.getByLabel("选择组学文件");
+  await file.setInputFiles("docs/user/examples/omics.csv");
+  await button("预览组学矩阵").click();
+  await expect(page.getByText("6 个特征 · 9 个样本")).toBeVisible();
+  await page.getByLabel("模板名称").fill("双行表头");
+  await button("保存导入模板").click();
+  await expect(page.getByText(/模板已保存/)).toBeVisible();
+  await page.reload();
+  await button("组学分析").click();
+  await file.setInputFiles("docs/user/examples/omics.csv");
+  await page.getByLabel("复用导入模板").selectOption("双行表头");
+  await expect(button("解除模板并重新映射")).toBeVisible();
+  await button("预览组学矩阵").click();
+  const panel = page.locator("#omics");
+  for (const [name, value] of [["对照组", "Control"], ["实验组", "GroupB"], ["混合 QC 组", "QC"], ["空白组", "Blank"]]) {
+    await panel.getByLabel(name, { exact: true }).selectOption(value);
+  }
+  await expect(button("运行并保存组学分析")).toBeDisabled();
+  await panel.getByLabel(/已核对分组/).check();
+  await button("运行并保存组学分析").click();
+  const heading = page.getByText("3 个特征达到筛选标准");
+  await expect(heading).toBeVisible({ timeout: 25000 });
+  for (const name of ["PCA 得分图", "火山图", "热图"]) {
+    await button(name).click();
+    await expect(page.getByAltText(name)).toHaveJSProperty("complete", true);
+  }
+  await button("导出组学图表与脚本").click();
+  await expect(page.getByText(/已导出至项目目录 exports/)).toBeVisible({ timeout: 25000 });
+  await page.reload();
+  await button("组学分析").click();
+  await page.getByLabel("组学分析版本").selectOption({ index: 1 });
+  await expect(heading).toBeVisible({ timeout: 25000 });
+  await page.setViewportSize({ width: 760, height: 620 });
+  await expect.poll(() => page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(760);
 });

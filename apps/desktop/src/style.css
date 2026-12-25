@@ -125,3 +125,14 @@ main:has(.wide-workspace) { max-width: 1600px }
   .library .row input { flex: 1 1 150px }
   .group-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
 }
+
+.omics .parameters { min-width: 0; border: 0; padding: 0; margin-top: 12px }
+.omics p, .omics small { display: block; margin: 10px 0 }
+.omics th, .omics td { white-space: nowrap }
+.omics th:first-child { position: sticky; left: 0; background: #edf3f6 }
+.omics img, .omics select { max-width: 100% }
+.omics h3 { overflow-wrap: anywhere }
+.omics pre { overflow: auto; max-height: 360px }
+.omics-report .tools input[type=checkbox] { width: auto; margin-right: 6px }
+.omics-report .tools input:not([type]) { width: 200px; padding: 6px 10px }
+.omics-report button[aria-pressed=true] { color: white; background: var(--accent) }

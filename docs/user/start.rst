@@ -10,6 +10,8 @@
 
    v0.1.0-alpha.1 · 未签名测试版 · `查看所有版本 <https://github.com/wangtianxiang/EndoResearch/releases>`_
 
+此版本含 qPCR 分析和绘图，尚未包含 :doc:`omics` 。
+
 #. 在 Windows 的 **设置 → 系统 → 系统信息** 中查看“系统类型”。请使用基于 x64 的 64 位 Windows 电脑。单位管理的电脑请先确认安装权限。
 #. 点击上方下载按钮。浏览器没有开始下载时，打开“查看所有版本”，找到对应版本，展开 **Assets（附件）** ，点击 **EndoResearch-Windows-x64-setup.exe** 。无需登录、下载源代码或解压。
 #. 在浏览器按 **Ctrl + J** 打开下载列表。确认文件来自本项目的 GitHub 发布页，双击安装包，按提示完成安装。首次安装建议联网，软件已包含计算所需组件。

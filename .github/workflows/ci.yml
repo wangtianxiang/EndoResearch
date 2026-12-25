@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      installer-id:
+        description: Verified Windows installer artifact
+        value: ${{ jobs.windows.outputs.installer-id }}
 permissions:
   contents: read
 concurrency:
@@ -41,6 +46,7 @@ jobs:
     outputs:
       build: ${{ steps.build.outcome }}
       smoke: ${{ steps.smoke.outcome }}
+      installer-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,7 +76,8 @@ jobs:
             $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash
             "$hash  $($file.Name)" | Add-Content artifacts/SHA256SUMS.txt
           }
-      - uses: actions/upload-artifact@v4
+      - id: upload
+        uses: actions/upload-artifact@v4
         with:
           name: EndoResearch-Windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/

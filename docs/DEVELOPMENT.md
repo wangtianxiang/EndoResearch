@@ -158,3 +158,9 @@ python -m http.server --directory build/html 8000
 ```
 
 修改 UI 文字或 API 时核对示例、链接和结果。手册只引用公开资源，严禁将整个仓库复制到静态站点。合入 main 后发布工作流更新 gh-pages 根目录。不要直接编辑生成的 HTML。
+
+## 8. 发布 Windows 版本
+
+维护者获得发布授权后，在任务分支同步 package.json、Tauri 配置、Cargo.toml 和 Cargo.lock 的版本，更新 README 与手册首页、安装页的下载链接。等 PR 自动合入并核对 main 验收后，再给该提交推送版本标签，例如 `v0.1.0-alpha.1`。创建任何远端标签都会触发 [Windows release](../.github/workflows/release.yml)，含连字符的标签标为预发布。不要推送临时标签或移动已发布标签。
+
+工作流在标签提交上重新运行完整 CI。仅验收成功后才下载本次运行的 Windows 制品，复算摘要，使用固定文件名生成校验清单。发布任务只上传安装包和清单，不执行其中的文件。核对 Release 说明中的下载链接、附件、版本与 SHA-256。预发布版本使用具体标签的下载地址，GitHub 的 latest 不包含预发布版。

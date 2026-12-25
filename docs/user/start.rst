@@ -4,20 +4,21 @@
 安装 Windows 测试版
 --------------------------
 
-#. 登录 GitHub，打开 `构建记录 <https://github.com/wangtianxiang/EndoResearch/actions/workflows/ci.yml?query=branch%3Amain>`_ ，选择 main 上成功的运行。
-   在页面底部 **Artifacts** 下载名称以 ``EndoResearch-Windows-x64`` 开头的压缩包。制品保留 14 天，过期后请选择更新的成功运行。
-#. 解压，在解压目录的 PowerShell 中执行下列命令。将第一行输出的 SHA-256 与第二行文件中同名安装程序的摘要逐字核对。
+.. container:: download-windows
 
-   .. code-block:: powershell
+   `下载 Windows 64 位安装包 <https://github.com/wangtianxiang/EndoResearch/releases/download/v0.1.0-alpha.1/EndoResearch-Windows-x64-setup.exe>`_
 
-      Get-FileHash .\*-setup.exe -Algorithm SHA256
-      Get-Content .\SHA256SUMS.txt
+   v0.1.0-alpha.1 · 未签名测试版 · `查看所有版本 <https://github.com/wangtianxiang/EndoResearch/releases>`_
 
-#. 核对来源和摘要后，运行名称以 ``-setup.exe`` 结尾的程序，按提示安装到当前用户。应用带有本地计算服务，无需另装 Python。离线设备请预先安装 `Microsoft Edge WebView2 Runtime <https://developer.microsoft.com/microsoft-edge/webview2/>`_ 。
+#. 在 Windows 的 **设置 → 系统 → 系统信息** 中查看“系统类型”。请使用基于 x64 的 64 位 Windows 电脑。单位管理的电脑请先确认安装权限。
+#. 点击上方下载按钮。浏览器没有开始下载时，打开“查看所有版本”，找到对应版本，展开 **Assets（附件）** ，点击 **EndoResearch-Windows-x64-setup.exe** 。无需登录、下载源代码或解压。
+#. 在浏览器按 **Ctrl + J** 打开下载列表。确认文件来自本项目的 GitHub 发布页，双击安装包，按提示完成安装。首次安装建议联网，软件已包含计算所需组件。
+#. 在 Windows 开始菜单搜索 **EndoResearch** 并启动。看到“普通模式”和“Agent 模式”后，先用普通模式练习，无需注册模型账号。
 
 .. warning::
 
-   当前测试包没有代码签名。来源不明、校验失败或系统阻止运行时请暂停并联系维护者，保留系统防护。
+   测试版尚未签名。若 Windows 提示发布者未知、文件被拦截或单位限制安装，请暂停并联系信息部门，保留系统防护。
+   更新已有版本前请先 :doc:`备份项目 <help>` 。离线电脑请让信息部门预装 `Microsoft Edge WebView2 Runtime <https://developer.microsoft.com/microsoft-edge/webview2/>`_ 。
 
 第一次保存
 ----------------
@@ -26,6 +27,12 @@
 #. 填写 :guilabel:`实验名称` 。等到项目栏显示“已保存 · 修订 …”，记下修订号。尚未关联项目的临时草稿可能在关窗后丢失。
 #. 关闭并重新打开应用，核对项目名和实验名。:guilabel:`打开项目` 优先列出最近五个项目，同名项目可用 ID 前缀区分。
 #. 有数据时点 :guilabel:`快捷导入` 。想调整设计时点 :guilabel:`继续实验` 。已有结果时点 :guilabel:`查看分析历史` 。
+
+.. figure:: images/workbench.png
+   :alt: 练习一已保存，项目下方有继续实验、快捷导入、查看分析历史三个入口
+   :width: 100%
+
+   先看右上角的“已保存”，再选择下一步。第一次用示例文件时，点中间的“快捷导入”。
 
 项目文件在哪里
 -------------------

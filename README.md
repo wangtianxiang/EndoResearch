@@ -44,7 +44,7 @@ Windows 桌面端输入项目名称后点击“新建项目”。未关联项目
 
 应用启动时打开上次项目，并尝试从 WebView 本地缓存恢复未提交的输入。请等到显示“已保存”再退出。缓存和 SQLite 历史均未加密，清空输入不会擦除历史。
 
-项目库位于 `%LOCALAPPDATA%\com.wangtianxiang.endoresearch\projects`。每个项目使用独立 UUID 目录，含 `project.sqlite`、`raw`、`derived`、`figures`、`exports`。关闭应用后备份整个目录。数据库使用 WAL，升级版本 1 时先创建 SQLite 备份。项目目录应由当前用户独占。
+项目库位于 `%LOCALAPPDATA%\com.wangtianxiang.endoresearch\projects`。每个项目使用独立 UUID 目录，含 `project.sqlite`、`raw`、`derived`、`figures`、`exports`。关闭应用后备份整个目录。数据库使用 WAL，升级前会创建 SQLite 备份。项目目录应由当前用户独占。
 
 ### 命令行
 
@@ -57,3 +57,13 @@ $item = '{"op":"create","title":"Demo"}' | python -m endo.cli $library | Convert
 ```
 
 每次调用通过标准输入接收一个 UTF-8 JSON 对象，格式见 [请求定义](contracts/project.schema.json)。新建、打开、保存和撤销返回项目及实验 ID、标题、修订、实验名称和问题草稿。list 返回 projects 列表。index_raw 首次登记 raw 目录中普通文件的 SHA-256，返回 hashes，后续检测到文件修改或缺失会报错。调用方应检查返回的 error 字段。STALE_REVISION 附带 current 最新快照，PROJECT_ERROR 表示输入、文件或存储异常。
+
+## 实验设计与样本清单
+
+在 Windows 桌面端新建或打开项目后，普通模式会显示实验设计表单。可以填写细胞来源、干预期和批次，增删分组，设置组名、终浓度、单位、每组独立样本数、技术重复数、培养板规格和每孔体积。示例数据仅用于演示。切换单位会保留原数值。
+
+每个组使用相同的独立样本数（1–100），每个样本的技术重复数为 1–12，最多支持 32 组。每个技术重复占一个孔。默认四组各 6 个独立样本、每个样本占一孔，合计 24 个样本，需 2 块 12 孔板。每组改为 7 个时需 3 块。板数按总容量估算，尚未分配具体孔位。
+
+服务在保存后自动生成清单。组名变化不会改变样本 ID 或顺序。输入不完整时保存草稿并显示校验问题，修正后重新生成清单。撤销会还原上一修订的整个设计。旧版项目在首次打开时备份并升级到数据库版本 3。
+
+命令行 create、open、save 和 undo 的响应包含 [design 草稿](contracts/design.schema.json) 与 roster。修改草稿时保留组 UUID，新增组时分配新的 UUID。save 省略 design 会保留原设计。roster.samples 中每个样本包含 id、group_id 和组内序号 index。roster.errors 为空时还会返回占用孔数 wells、培养板数 plates 和空余孔数 spare。

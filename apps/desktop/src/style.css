@@ -49,3 +49,20 @@ main:has(.library) { margin: 24px auto }
 select { width: 64%; padding: 9px; font: inherit; border: 1px solid var(--line); border-radius: 8px }
 button:disabled { opacity: .5; cursor: default }
 [role=alert] { color: #9c3412; margin-top: 10px }
+main:has(.design) { max-width: 1000px }
+.design { min-width: 0; margin: 12px 0 24px; padding: 16px 0; border: 0; border-top: 1px solid var(--line) }
+.design legend { font-size: 20px; font-weight: 600; padding-right: 14px }
+.parameters, .group-line { display: grid; gap: 12px }
+.parameters { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 18px }
+.design input, .design select { width: 100%; min-width: 0; margin: 4px 0; height: 44px; padding: 8px 10px }
+.group-line { grid-template-columns: 2fr 1fr 94px 52px; align-items: center }
+.design small { display: block; margin: 10px 0 }
+.roster { padding: 12px 18px; background: #edf8f6; border-radius: 12px }
+.roster strong, summary { color: var(--accent) }
+summary { cursor: pointer }
+.samples { overflow: auto; max-height: 320px; margin-top: 12px }
+table { width: 100%; background: white; border-collapse: collapse; text-align: left }
+th, td { padding: 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+th { position: sticky; top: 0; background: #edf2f5; white-space: nowrap }
+code { white-space: nowrap }
+.roster .row { flex-wrap: wrap }

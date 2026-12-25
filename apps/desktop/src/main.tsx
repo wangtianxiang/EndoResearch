@@ -1,3 +1,4 @@
+import { DesignEditor } from "./DesignEditor";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useProjects } from "./projects";
@@ -54,7 +55,7 @@ function App() {
         <h1>研究助手</h1>
         <p>尚未连接模型。问题草稿不会发送。</p>
         <label htmlFor="prompt">问题草稿</label>
-        <textarea id="prompt" disabled={busy} maxLength={10000} rows={4} value={draft} onChange={e => edit({ name, draft: e.target.value })} />
+        <textarea id="prompt" disabled={busy} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
         <small>当前实验 · {name.trim() || "未命名"}</small>
       </section> : <section>
         <NotebookPen className="symbol" />
@@ -62,7 +63,10 @@ function App() {
         <p>{project ? "实验名称和问题草稿自动保存在本机。" : "当前草稿尚未关联项目，关闭窗口后将清空。"}</p>
         <label htmlFor="experiment">实验名称</label>
         <input disabled={busy} id="experiment" placeholder="例如：代谢研究预实验" maxLength={100}
-          value={name} onChange={e => edit({ name: e.target.value, draft })} />
+          value={name} onChange={e => edit({ ...fields, name: e.target.value })} />
+        {project && fields.design && <DesignEditor design={fields.design} disabled={busy}
+          roster={dirty || saving ? undefined : project.roster}
+          change={design => edit({ ...fields, design })} />}
         <button className="primary" onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
       </section>}
     </main>

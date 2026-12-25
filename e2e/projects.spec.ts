@@ -2,12 +2,14 @@ import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
-test("SQLite autosave, recovery, conflict and project switching", async ({ page }, info) => {
-  const library = info.outputPath("library");
-  const send = (request: string) => execFileSync("python", ["-m", "endo.cli", library], {
+function client(library: string) {
+  return (request: string) => execFileSync("python", ["-m", "endo.cli", library], {
     cwd: resolve("python"), input: request, encoding: "utf8",
   });
-  await page.exposeFunction("projectRequest", send);
+}
+
+test.beforeEach(async ({ page }, info) => {
+  await page.exposeFunction("projectRequest", client(info.outputPath("library")));
   await page.addInitScript(() => {
     Object.assign(window, {
       isTauri: true,
@@ -21,6 +23,10 @@ test("SQLite autosave, recovery, conflict and project switching", async ({ page 
     });
   });
   await page.goto("/");
+});
+
+test("SQLite autosave, recovery, conflict and project switching", async ({ page }, info) => {
+  const send = client(info.outputPath("library"));
   const title = page.getByLabel("项目名称");
   const name = page.getByLabel("实验名称");
   await title.fill("测试一");
@@ -49,4 +55,31 @@ test("SQLite autosave, recovery, conflict and project switching", async ({ page 
   await expect(name).toHaveValue("保留此修改");
   await page.getByLabel("打开项目").selectOption(id);
   await expect(name).toHaveValue("其他修改");
+});
+
+test("design changes, validation and sample identity", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 620 });
+  await page.getByLabel("项目名称").fill("设计演示");
+  await page.getByText("新建项目", { exact: true }).click();
+  await expect(page.getByText("24 个独立样本")).toBeVisible();
+  await expect(page.getByText("2 块培养板")).toBeVisible();
+  await page.locator("summary").click();
+  const first = await page.locator("code").first().innerText();
+  await page.getByLabel("每组独立样本数 n").fill("7");
+  await page.getByLabel("第 1 组名称").fill("更名");
+  await expect(page.getByText("3 块培养板")).toBeVisible();
+  await expect(page.locator("code")).toHaveCount(28);
+  await expect(page.locator("code").first()).toHaveText(first);
+  await page.getByText("添加组").click();
+  await expect(page.getByRole("alert")).toContainText("第 5 组");
+  await expect(page.locator("code")).toHaveCount(0);
+  await page.getByLabel("删除第 5 组").click();
+  await page.getByLabel("每个样本技术重复数").fill("2");
+  await page.getByText("Agent 模式").click();
+  await page.reload();
+  await expect(page.getByText("28 个独立样本")).toBeVisible();
+  await expect(page.getByText("5 块培养板")).toBeVisible();
+  await expect(page.getByLabel("第 1 组名称")).toHaveValue("更名");
+  await expect(page.locator("code").first()).toHaveText(first);
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(760);
 });

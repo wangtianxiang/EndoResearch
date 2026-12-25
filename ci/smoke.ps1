@@ -13,6 +13,17 @@ $opened = @{op='open';id=$created.id} | ConvertTo-Json -Compress | & $engine $li
 if ($saved.revision -ne 2 -or $opened.name -ne 'Test' -or $opened.experiment_id -ne $created.experiment_id) {
     throw 'Project round trip failed'
 }
+if ($opened.roster.samples.Count -ne 24 -or $opened.roster.plates -ne 2) {
+    throw 'Default sample generation failed'
+}
+$opened.design.n = '7'
+$opened.design.groups[0].label = 'Renamed'
+$updated = @{op='save';id=$created.id;revision=2;name='Test';draft='Note';design=$opened.design} |
+    ConvertTo-Json -Depth 6 -Compress | & $engine $library | ConvertFrom-Json
+if ($updated.roster.samples.Count -ne 28 -or $updated.roster.plates -ne 3 -or
+    $updated.roster.samples[0].id -ne $opened.roster.samples[0].id) {
+    throw 'Design revision or sample identity check failed'
+}
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

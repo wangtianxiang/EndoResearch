@@ -1,3 +1,4 @@
+import { Qpcr } from "./Qpcr";
 import { PlateEditor } from "./PlateEditor";
 import { DesignEditor } from "./DesignEditor";
 import { useState } from "react";
@@ -79,6 +80,10 @@ function App() {
           change={design => edit({ ...fields, design })} />}
         <button className="primary" onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
       </section>}
+      {project && fields.design && <div hidden={assistant}>
+        <Qpcr key={project.id} id={project.id} revision={project.revision} design={fields.design}
+          roster={project.roster} pending={locked} disabled={busy} change={design => edit({ ...fields, design })} />
+      </div>}
       {project && project.design && <div hidden={assistant || dirty || saving}>
         <PlateEditor key={project.id} project={project} design={project.design} disabled={locked}
           act={action => void select({ ...action, id: project.id, revision: project.revision })} />

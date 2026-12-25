@@ -15,6 +15,8 @@ class Tool:
 
 
 TOOLS = {
+    "qpcr_plan": Tool("qpcr.plan", "qpcr.plan", ("plate",), versioned=True),
+    "qpcr_import": Tool("qpcr.import", "qpcr.import", ("file", "mapping"), versioned=True),
     "project_open": Tool("project.open", "open"),
     "project_get_context": Tool("project.get_context", "open"),
     "project_changes": Tool("project.changes", "project.changes", ("after",)),
@@ -68,7 +70,13 @@ def view(alias, result, request):
         return plate_tools.view(result, request)
     revision = result.get("revision", request.get("revision"))
     response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
-    if alias == "sample_list":
+    if alias in ("qpcr_plan", "qpcr_import"):
+        if result["errors"]:
+            return error(result.get("code", "INVALID_QPCR"), "design" if alias == "qpcr_plan" else "file",
+                         "Check qPCR inputs", warnings=result["errors"])
+        response["warnings"] = result.get("warnings", [])
+        data = {k: v for k, v in result.items() if k not in ("warnings", "errors")}
+    elif alias == "sample_list":
         data = result["roster"]
         response["object_id"] = result["experiment_id"]
     elif alias == "project_changes":

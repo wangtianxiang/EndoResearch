@@ -64,6 +64,20 @@ if ($context.data.design.n -ne '7' -or $context.data.PSObject.Properties['draft'
 $mix = @{tool='mix_calculate';project_id=$created.id;expected_revision=5;plate=1;scope='all'} |
     ConvertTo-Json -Compress | & $engine $library --project-id $created.id | ConvertFrom-Json
 if ($mix.data.total -ne '30800') { throw 'Scoped mix calculation failed' }
+$plan = @{tool='qpcr_plan';project_id=$created.id;expected_revision=5;plate=1} |
+    ConvertTo-Json -Compress | & $engine $library --project-id $created.id | ConvertFrom-Json
+if ($plan.data.wells.Count -ne 168 -or $plan.data.balances[0].remaining -ne '28') {
+    throw 'Packaged PCR planner failed'
+}
+$xlsx = Join-Path $library 'preview.xlsx'
+python -c "from openpyxl import Workbook; import sys; w=Workbook(); w.active.append(['sample','gene','ct']); w.active.append(['S','A',22]); w.save(sys.argv[1])" $xlsx
+$content = [Convert]::ToBase64String([IO.File]::ReadAllBytes($xlsx))
+$preview = @{tool='qpcr_import';project_id=$created.id;expected_revision=5;
+    file=@{format='xlsx';content=$content};mapping=@{}} |
+    ConvertTo-Json -Depth 5 -Compress | & $engine $library --project-id $created.id | ConvertFrom-Json
+if ($preview.data.rows[0].ct -ne '22' -or $preview.data.rows[0].line -ne 2) {
+    throw 'Packaged XLSX preview failed'
+}
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

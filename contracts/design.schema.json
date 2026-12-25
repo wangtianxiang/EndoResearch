@@ -14,6 +14,24 @@
     "plate": { "$ref": "#/$defs/field" },
     "volume": { "$ref": "#/$defs/field" },
     "addition": { "$ref": "#/$defs/field" },
+    "qpcr": {
+      "type": "object", "additionalProperties": false,
+      "required": ["size", "targets", "reference", "scope", "repeats", "ntc", "reaction", "mix", "primers", "template", "stock", "extra"],
+      "properties": {
+        "size": { "$ref": "#/$defs/field" },
+        "targets": { "$ref": "#/$defs/field" },
+        "reference": { "$ref": "#/$defs/field" },
+        "scope": { "$ref": "#/$defs/field" },
+        "repeats": { "$ref": "#/$defs/field" },
+        "ntc": { "$ref": "#/$defs/field" },
+        "reaction": { "$ref": "#/$defs/field" },
+        "mix": { "$ref": "#/$defs/field" },
+        "primers": { "$ref": "#/$defs/field" },
+        "template": { "$ref": "#/$defs/field" },
+        "stock": { "$ref": "#/$defs/field" },
+        "extra": { "$ref": "#/$defs/field" }
+      }
+    },
     "mix": {
       "type": "object",
       "additionalProperties": false,

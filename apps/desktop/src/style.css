@@ -87,3 +87,13 @@ code { white-space: nowrap }
 .mix-summary p, .mix-summary small { display: block; margin: 10px 0 }
 .mix-summary .warning { color: #88430a }
 .mix-summary table { min-width: 740px; font-variant-numeric: tabular-nums }
+.qpcr summary { font-size: 18px; font-weight: 600 }
+.qpcr details details, .qpcr h3 { margin-top: 20px }
+.qpcr .well-grid button { display: block; background: #dceafa; padding: 6px; font-size: 13px }
+.qpcr .well-grid button div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.qpcr .well-grid .reference { background: #c9ede2 }
+.qpcr .well-grid .ntc { background: #ffe1ba }
+.qpcr .well-grid [aria-pressed=true] { outline: 2px solid var(--accent) }
+.qpcr .samples { font-variant-numeric: tabular-nums }
+.qpcr .samples table { min-width: 540px }
+.qpcr .issues { color: #9c3412; min-width: 160px }

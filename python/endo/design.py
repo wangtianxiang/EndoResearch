@@ -3,6 +3,8 @@ import re
 from decimal import Decimal
 from uuid import UUID, uuid5
 
+from . import qpcr
+
 
 def mix_defaults():
     return dict(compound="示例化合物", vehicle="乙醇", stock="100", overage="10",
@@ -18,13 +20,13 @@ def defaults(experiment):
         ])
     ]
     return dict(source="", period="", batch="", n="6", repeats="1", plate="12",
-                volume="1000", addition="1", groups=groups, mix=mix_defaults())
+                volume="1000", addition="1", groups=groups, mix=mix_defaults(), qpcr=qpcr.defaults())
 
 
 def check_shape(design):
     """Allow incomplete field edits, but never persist unusable structures."""
     keys = {"source", "period", "batch", "n", "repeats", "plate", "volume", "addition"}
-    if not isinstance(design, dict) or set(design) - {"mix"} != keys | {"groups"}:
+    if not isinstance(design, dict) or set(design) - {"mix", "qpcr"} != keys | {"groups"}:
         raise ValueError
     mix = design.get("mix", mix_defaults())
     if not isinstance(mix, dict) or mix.keys() != mix_defaults().keys():
@@ -44,7 +46,7 @@ def check_shape(design):
         values.extend(group.values())
     if any(not isinstance(v, str) or len(v) > 100 or "\0" in v for v in values):
         raise ValueError
-    return dict(design, mix=mix)
+    return dict(design, mix=mix, qpcr=qpcr.check(design.get("qpcr", qpcr.defaults())))
 
 
 def number(value):

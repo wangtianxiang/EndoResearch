@@ -198,3 +198,41 @@ test("external updates refresh clean views and never overwrite a late edit", asy
   await expect(page.getByRole("status")).toContainText("修订 3");
   await expect(name).toHaveValue("磁盘版本");
 });
+
+test("PCR design, balance, reload and read-only import preview", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 660 });
+  await page.getByLabel("项目名称").fill("PCR 演示");
+  await page.getByText("新建项目", { exact: true }).click();
+  const panel = page.locator(".qpcr");
+  await panel.getByText("qPCR 实验设计与排板").click();
+  await expect(panel.getByText("1 块 PCR 板")).toBeVisible();
+  await panel.getByLabel("PCR 板型").selectOption("96");
+  await panel.getByLabel("每板内参范围").selectOption("local");
+  await panel.getByLabel("每板每基因 NTC 孔数").fill("1");
+  await panel.getByLabel("每样本模板库存").fill("1");
+  await expect(panel.getByText("3 块 PCR 板")).toBeVisible();
+  await expect(panel.getByText(/模板库存不足/)).toBeVisible();
+  await panel.getByLabel("切换 PCR 板").selectOption("3");
+  await expect(panel.locator(".ntc")).toHaveCount(3);
+  await panel.locator(".ntc").first().click();
+  await expect(panel.locator(".well-info")).toContainText("NTC");
+  await panel.getByText("全部板模板余额", { exact: false }).click();
+  await expect(panel.getByText("-15", { exact: true }).first()).toBeVisible();
+  await panel.getByLabel("反应总体积").fill("8");
+  await expect(panel.getByText(/水量不能为负/)).toBeVisible();
+  await page.reload();
+  await panel.getByText("qPCR 实验设计与排板").click();
+  await expect(panel.getByLabel("反应总体积")).toHaveValue("8");
+  await panel.getByText("CSV / XLSX 导入预览").click();
+  const file = { name: "测量.csv", mimeType: "text/csv",
+    buffer: Buffer.from("ID,Target,Well,Ct\nX,A,A01,21\nX,A,A1,Undetermined") };
+  const input = panel.getByLabel("选择检测文件");
+  await input.setInputFiles(file);
+  await panel.getByLabel("样本列").selectOption("ID");
+  await panel.getByRole("button", { name: "更新预览" }).click();
+  await expect(panel.getByText(/重复孔，与第 2 行冲突/)).toBeVisible();
+  await expect(panel.getByText("Undetermined")).toBeVisible();
+  await input.setInputFiles(file);
+  await expect(panel.getByText(/已预览过相同文件/)).toBeVisible();
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(760);
+});

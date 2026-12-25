@@ -51,6 +51,11 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
         assert "hidden" not in json.dumps(result)
         return result
 
+    assert send("qpcr_plan", expected_revision=1, plate=1)["data"]["plate_count"] == 1
+    source = dict(format="csv", content="c2FtcGxlLGdlbmUsY3QKQSxCLDIy")
+    preview = send("qpcr_import", expected_revision=1, file=source, mapping={})
+    assert preview["data"]["rows"][0]["ct"] == "22"
+    assert send("qpcr_import", expected_revision=1, file=dict(source, content=""), mapping={})["error"] == "INVALID_QPCR"
     assert "design" not in send("project_open")["data"]
     context = send("project_get_context")["data"]
     assert context["experiment_id"] == project["experiment_id"]

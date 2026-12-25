@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "file": {
+      "type": "object", "additionalProperties": false, "required": ["format", "content"],
+      "properties": {
+        "format": { "enum": ["csv", "xlsx"] },
+        "content": { "type": "string", "contentEncoding": "base64", "maxLength": 1398104 }
+      }
+    },
+    "mapping": {
+      "type": "object", "additionalProperties": { "type": "string" },
+      "propertyNames": { "enum": ["sample", "gene", "ct", "ct2", "plate", "well", "group"] }
+    },
+    "index": { "type": "integer", "minimum": 1 },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "plan": {
+      "type": "object", "additionalProperties": false,
+      "required": ["plate", "plate_count", "cols", "water", "wells", "balances", "recipes"],
+      "properties": {
+        "plate": { "$ref": "#/$defs/index" }, "plate_count": { "$ref": "#/$defs/index" },
+        "cols": { "enum": [12, 24] }, "water": { "type": "string" },
+        "wells": {
+          "type": "array", "maxItems": 384,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["well", "assay_id", "role", "sample_id", "tech_index"],
+            "properties": {
+              "well": { "type": "string", "pattern": "^[A-P]([1-9]|1[0-9]|2[0-4])$" },
+              "assay_id": { "type": "string" }, "role": { "enum": ["ntc", "reference", "target"] },
+              "sample_id": { "type": ["string", "null"], "format": "uuid" },
+              "tech_index": { "$ref": "#/$defs/index" }
+            }
+          }
+        },
+        "balances": {
+          "type": "array", "items": {
+            "type": "object", "additionalProperties": false, "required": ["sample_id", "used", "remaining"],
+            "properties": {
+              "sample_id": { "type": "string", "format": "uuid" },
+              "used": { "type": "string" }, "remaining": { "type": "string" }
+            }
+          }
+        },
+        "recipes": {
+          "type": "array", "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["assay_id", "count", "mix", "primers", "water", "ntc_water"],
+            "properties": {
+              "assay_id": { "type": "string" }, "count": { "$ref": "#/$defs/index" },
+              "mix": { "type": "string" }, "primers": { "type": "string" },
+              "water": { "type": "string" }, "ntc_water": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "preview": {
+      "type": "object", "additionalProperties": false, "required": ["sha256", "headers", "mapping", "rows"],
+      "properties": {
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "headers": { "$ref": "#/$defs/strings" }, "mapping": { "$ref": "#/$defs/mapping" },
+        "rows": {
+          "type": "array", "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["line", "column", "plate", "well", "sample", "group", "gene", "ct", "issues"],
+            "properties": {
+              "line": { "$ref": "#/$defs/index" }, "column": { "type": "string" },
+              "plate": { "type": "string" }, "well": { "type": "string" },
+              "sample": { "type": "string" }, "group": { "type": "string" },
+              "gene": { "type": "string" }, "ct": { "type": "string" }, "issues": { "$ref": "#/$defs/strings" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

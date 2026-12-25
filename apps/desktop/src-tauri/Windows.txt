@@ -2,8 +2,10 @@ EndoResearch  |  Windows x64 测试版使用手册
 
 一、安装与校验
 
-从可信的 GitHub Actions 成功构建下载 Windows x64 压缩包，解压后核对
-SHA256SUMS.txt 和安装文件名。可在 PowerShell 中进入解压目录，运行
+打开 https://github.com/wangtianxiang/EndoResearch/releases
+选择所需版本，下载 EndoResearch-Windows-x64-setup.exe，双击安装。
+如需核对文件，请同时下载同一版本的 SHA256SUMS.txt，比较其中的摘要
+与下面第一条命令的输出。可在下载目录中打开 PowerShell，运行
   Get-FileHash .\*-setup.exe -Algorithm SHA256
   Get-AuthenticodeSignature .\*-setup.exe
 本测试版没有代码签名。校验失败或来源不明时请勿运行。不要关闭系统安全防护。

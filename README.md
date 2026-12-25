@@ -4,7 +4,9 @@
 
 [使用手册](https://wangtianxiang.github.io/EndoResearch/) · [开发者指南](docs/DEVELOPMENT.md) · [手册源码](docs/user/index.rst)
 
-当前提供未签名的 Windows x64 测试安装包。详见[安装、备份与离线验收手册](apps/desktop/src-tauri/Windows.txt)。所有公开样例应使用合成数据。请勿在问题报告中上传真实患者、供体或未发表实验数据。
+[下载 Windows 64 位安装包](https://github.com/wangtianxiang/EndoResearch/releases/download/v0.1.0-alpha.1/EndoResearch-Windows-x64-setup.exe) · [所有版本](https://github.com/wangtianxiang/EndoResearch/releases)
+
+当前为 v0.1.0-alpha.1 未签名测试版。详见[安装、备份与离线验收手册](apps/desktop/src-tauri/Windows.txt)。所有公开样例应使用合成数据。请勿在问题报告中上传真实患者、供体或未发表实验数据。
 
 ## 检查
 

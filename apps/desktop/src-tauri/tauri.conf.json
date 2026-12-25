@@ -1,6 +1,6 @@
 {
   "productName": "EndoResearch",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha.1",
   "identifier": "com.wangtianxiang.endoresearch",
   "build": {
     "frontendDist": "../dist"

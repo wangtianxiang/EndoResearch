@@ -1,0 +1,71 @@
+name: Windows release
+on:
+  push:
+    tags: ['**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.event.created && !github.event.deleted
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.checks.outputs.installer-id }}
+          merge-multiple: true
+          path: package
+      - name: Verify the installer and prepare downloads
+        working-directory: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=( *-setup.exe )
+          test "${#files[@]}" = 1
+          test -s "${files[0]}"
+          expected=$(awk 'NR==1 {print tolower($1)}' SHA256SUMS.txt)
+          actual=$(sha256sum -- "${files[0]}" | cut -d' ' -f1)
+          test "$actual" = "$expected"
+          mkdir ../assets
+          cp -- "${files[0]}" ../assets/EndoResearch-Windows-x64-setup.exe
+          cd ../assets
+          sha256sum EndoResearch-Windows-x64-setup.exe > SHA256SUMS.txt
+      - name: Publish the tagged build with installation instructions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded=$(jq -rn --arg tag "$TAG" '$tag|@uri')
+          test "$(gh api "repos/$GH_REPO/commits/$encoded" --jq .sha)" = "$GITHUB_SHA"
+          link="$GITHUB_SERVER_URL/$GH_REPO/releases/download/$encoded/EndoResearch-Windows-x64-setup.exe"
+          cat > notes.md <<EOF
+          ## [下载 Windows 64 位安装包]($link)
+
+          下载后双击 EndoResearch-Windows-x64-setup.exe，按提示安装。无需下载源代码。
+          如已使用旧版，请先关闭软件并备份项目。此安装包未签名，遇到安全拦截请联系所在单位的信息部门，勿关闭安全防护。
+
+          [图文使用手册](https://wangtianxiang.github.io/EndoResearch/) · [第一次使用](https://wangtianxiang.github.io/EndoResearch/start.html)
+
+          安装包 SHA-256 见附件 SHA256SUMS.txt。
+          EOF
+          options=()
+          if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$TAG" --verify-tag --title "EndoResearch $TAG" \
+            --notes-file notes.md --generate-notes "${options[@]}" \
+            assets/EndoResearch-Windows-x64-setup.exe assets/SHA256SUMS.txt

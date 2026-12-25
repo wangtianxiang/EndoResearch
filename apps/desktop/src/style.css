@@ -97,3 +97,7 @@ code { white-space: nowrap }
 .qpcr .samples { font-variant-numeric: tabular-nums }
 .qpcr .samples table { min-width: 540px }
 .qpcr .issues { color: #9c3412; min-width: 160px }
+
+.design .check { display: flex; align-items: center; gap: 10px }
+.design .check input { width: 18px; height: 18px; flex: none }
+.qpcr { overflow-wrap: anywhere }

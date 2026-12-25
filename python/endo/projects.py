@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from . import audit, mix, plate_tools, plates, tools, qpcr, preview
+from . import analysis, audit, mix, plate_tools, plates, tools, qpcr, preview
 from .design import check_shape, defaults, generate
 
 
@@ -101,7 +101,7 @@ def open_project(root, request, *, summary=False, scoped=False):
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError
     op = "open" if summary else request["op"]
-    read = op in ("qpcr.plan", "qpcr.import", "open", "mix.calculate", "project.changes")
+    read = op in analysis.READ or op in ("qpcr.plan", "qpcr.import", "open", "mix.calculate", "project.changes")
     mode = "ro" if summary or (scoped and read) or op == "project.changes" else "rw"
     with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)) as db, db:
         db.execute("PRAGMA trusted_schema=OFF")
@@ -154,6 +154,8 @@ def open_project(root, request, *, summary=False, scoped=False):
                 return snapshot(db, key, signature)
         if type(request["revision"]) is not int or request["revision"] != revision:
             raise Conflict(current)
+        if op in analysis.OPS:
+            return analysis.dispatch(db, request, current, scoped)
         if op == "qpcr.plan":
             return qpcr.plan(current, request["plate"])
         if op == "qpcr.import":

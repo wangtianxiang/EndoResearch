@@ -15,6 +15,11 @@ class Tool:
 
 
 TOOLS = {
+    "qpcr_qc": Tool("qpcr.qc", "qpcr.qc", ('file', 'mapping'), versioned=True),
+    "qpcr_analyze": Tool("qpcr.analyze", "qpcr.analyze", ('file', 'mapping', 'options'), write=True),
+    "analysis_list": Tool("analysis.list", "analysis.list", (), versioned=True),
+    "analysis_get": Tool("analysis.get", "analysis.get", ('run_id',), versioned=True),
+    "stats_run": Tool("stats.run", "stats.run", ('run_id', 'method'), versioned=True),
     "qpcr_plan": Tool("qpcr.plan", "qpcr.plan", ("plate",), versioned=True),
     "qpcr_import": Tool("qpcr.import", "qpcr.import", ("file", "mapping"), versioned=True),
     "project_open": Tool("project.open", "open"),
@@ -70,6 +75,8 @@ def view(alias, result, request):
         return plate_tools.view(result, request)
     revision = result.get("revision", request.get("revision"))
     response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
+    if alias in ('qpcr_qc', 'qpcr_analyze', 'analysis_list', 'analysis_get', 'stats_run'):
+        return dict(response, data=result)
     if alias in ("qpcr_plan", "qpcr_import"):
         if result["errors"]:
             return error(result.get("code", "INVALID_QPCR"), "design" if alias == "qpcr_plan" else "file",

@@ -5,6 +5,11 @@
   "properties": { "project_id": { "$ref": "project.schema.json#/properties/id" } },
   "unevaluatedProperties": false,
   "oneOf": [
+    {"properties": {"tool": {"const": "qpcr_qc"}, "expected_revision": {"$ref": "project.schema.json#/properties/revision"}, "file": {"$ref": "project.schema.json#/properties/file"}, "mapping": {"$ref": "project.schema.json#/properties/mapping"}}, "required": ["expected_revision", "file", "mapping"]},
+    {"properties": {"tool": {"const": "qpcr_analyze"}, "expected_revision": {"$ref": "project.schema.json#/properties/revision"}, "file": {"$ref": "project.schema.json#/properties/file"}, "mapping": {"$ref": "project.schema.json#/properties/mapping"}, "options": {"$ref": "project.schema.json#/properties/options"}, "request_id": {"$ref": "project.schema.json#/properties/request_id"}}, "required": ["expected_revision", "file", "mapping", "options", "request_id"]},
+    {"properties": {"tool": {"const": "analysis_list"}, "expected_revision": {"$ref": "project.schema.json#/properties/revision"}}, "required": ["expected_revision"]},
+    {"properties": {"tool": {"const": "analysis_get"}, "expected_revision": {"$ref": "project.schema.json#/properties/revision"}, "run_id": {"$ref": "project.schema.json#/properties/run_id"}}, "required": ["expected_revision", "run_id"]},
+    {"properties": {"tool": {"const": "stats_run"}, "expected_revision": {"$ref": "project.schema.json#/properties/revision"}, "run_id": {"$ref": "project.schema.json#/properties/run_id"}, "method": {"$ref": "project.schema.json#/properties/method"}}, "required": ["expected_revision", "run_id", "method"]},
     {
       "properties": {
         "tool": { "const": "qpcr_plan" },

@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "options": {
+      "type": "object",
+      "required": [
+        "target",
+        "reference",
+        "control",
+        "reason",
+        "exclude",
+        "reviewed",
+        "calibrated",
+        "sha256"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "reference": {
+          "type": "string"
+        },
+        "control": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reviewed": {
+          "type": "boolean"
+        },
+        "calibrated": {
+          "type": "boolean"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "checks",
+        "melt"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array"
+        },
+        "melt": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "saved": {
+      "type": "object",
+      "required": [
+        "run_id"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "additionalProperties": false
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "runs"
+      ],
+      "properties": {
+        "runs": {
+          "type": "array"
+        }
+      },
+      "additionalProperties": false
+    },
+    "report": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "options",
+        "points",
+        "baseline",
+        "summary",
+        "qc",
+        "incomplete",
+        "skipped",
+        "source_revision",
+        "mapping",
+        "rows",
+        "engine"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "options": {
+          "$ref": "#/$defs/options"
+        },
+        "points": {
+          "type": "array"
+        },
+        "baseline": {
+          "type": "number"
+        },
+        "summary": {
+          "type": "array"
+        },
+        "qc": {
+          "$ref": "#/$defs/check"
+        },
+        "incomplete": {
+          "type": "array"
+        },
+        "skipped": {
+          "type": "array"
+        },
+        "source_revision": {
+          "type": "number"
+        },
+        "mapping": {
+          "type": "object"
+        },
+        "rows": {
+          "type": "array"
+        },
+        "engine": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "statistics": {
+      "type": "object",
+      "required": [
+        "run_id",
+        "scale",
+        "method",
+        "scipy",
+        "control",
+        "comparisons"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "scale": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "scipy": {
+          "type": "string"
+        },
+        "control": {
+          "type": "string"
+        },
+        "comparisons": {
+          "type": "array"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

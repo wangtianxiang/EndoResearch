@@ -15,6 +15,10 @@ class Tool:
 
 
 TOOLS = {
+    "reference_search": Tool("reference.search", "reference.search", ('database', 'query', 'consent'), versioned=True),
+    "reference_verify": Tool("reference.verify", "reference.verify", ('identifier', 'consent'), versioned=True),
+    "reference_parse": Tool("reference.parse", "reference.parse", ('encoding', 'bibliography'), versioned=True),
+    "reference_format": Tool("reference.format", "reference.format", ('encoding', 'records', 'citation_style'), versioned=True),
     "document_catalog": Tool("document.catalog", "document.catalog", (), versioned=True),
     "document_preview": Tool("document.preview", "document.preview", ('selection',), versioned=True),
     "document_create": Tool("document.create", "document.create", ('selection', 'digest'), write=True),
@@ -66,6 +70,8 @@ def translate(grant, payload):
     tool = TOOLS.get(payload["tool"])
     if not tool:
         return error("UNKNOWN_TOOL", "tool", "Unknown tool")
+    if tool.op in ("reference.search","reference.verify") and grant.literature is not True:
+        return error("PERMISSION_DENIED", "consent", "Online literature access is disabled")
     if payload.get("project_id") != grant.project_id or (tool.write and grant.writable is not True):
         return error("PERMISSION_DENIED", "project_id", "Project or operation not authorized")
     fields = {"project_id", "tool", *tool.fields}
@@ -99,7 +105,7 @@ def view(alias, result, request):
     response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
     if alias in ('qpcr_qc', 'qpcr_analyze', 'analysis_list', 'analysis_get', 'stats_run'):
         return dict(response, data=result)
-    if alias.startswith(("document_", "omics_")) or alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
+    if alias.startswith(("document_", "omics_", "reference_")) or alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
         response["artifact_refs"] = result.get("files", [])
         return dict(response, data=result)
     if alias in ("qpcr_plan", "qpcr_import"):

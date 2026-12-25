@@ -109,17 +109,30 @@ async def codex(key):
             await server.send(dict(method="initialized"))
             yield server
         finally:
-            if process.returncode is None:
+            # Windows can signal process exit before completing pipe callbacks.
+            # Finish both streams while their owning event loop is still alive.
+            async def finish():
+                process.stdin.close()
                 try:
-                    if server.turn:
-                        await asyncio.wait_for(server.send(dict(id=-1, method="turn/interrupt",
-                            params=dict(threadId=server.thread, turnId=server.turn))), 1)
-                    process.stdin.close()
-                    await asyncio.wait_for(process.wait(), 2)
-                except (OSError, TimeoutError):
-                    if process.returncode is None:
+                    await process.stdin.wait_closed()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                while await process.stdout.read(65536):
+                    pass
+                await process.wait()
+
+            try:
+                if server.turn and process.returncode is None:
+                    await asyncio.wait_for(server.send(dict(id=-1, method="turn/interrupt",
+                        params=dict(threadId=server.thread, turnId=server.turn))), 1)
+                await asyncio.wait_for(finish(), 2)
+            except (OSError, TimeoutError):
+                if process.returncode is None:
+                    try:
                         process.kill()
-                        await process.wait()
+                    except ProcessLookupError:
+                        pass
+                await process.wait()
 
 
 async def deepseek(key, messages):

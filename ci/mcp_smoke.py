@@ -24,6 +24,8 @@ async def exercise(command, folder, key, revision):
             assert len(set(names)) == len(names) and "qpcr_qc" in names and "plate_get" in names
             assert ("plate_move" in names) == write
             assert ("document_create" in names) == write
+            assert "reference_parse" in names and "reference_format" in names
+            assert "reference_search" not in names and "reference_verify" not in names
             doc = await client.call_tool("document_catalog", dict(project_id=key, expected_revision=revision))
             assert not doc.isError and doc.structuredContent["data"]["sources"][0]["run_id"] == key
             assert ("omics_analyze" in names) == write

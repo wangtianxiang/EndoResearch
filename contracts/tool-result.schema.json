@@ -23,6 +23,10 @@
         "data": {
           "type": "object",
           "oneOf": [
+            {"$ref": "reference.schema.json#/$defs/format"},
+            {"$ref": "reference.schema.json#/$defs/parse"},
+            {"$ref": "reference.schema.json#/$defs/verify"},
+            {"$ref": "reference.schema.json#/$defs/search"},
             {"$ref": "document.schema.json#/$defs/export"},
             {"$ref": "document.schema.json#/$defs/extract"},
             {"$ref": "document.schema.json#/$defs/diff"},

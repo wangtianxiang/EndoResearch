@@ -58,6 +58,7 @@ EndoResearch 使用手册
    Agent <agent>
    操作录屏 <videos>
    报告与论文 <reports>
+   文献与投稿 <literature>
    板孔设计 <plates>
    qPCR <qpcr>
    组学分析 <omics>

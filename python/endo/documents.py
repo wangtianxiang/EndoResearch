@@ -6,10 +6,10 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-from . import audit
+from . import audit, submission, formats
 from .plate_tools import error
 
-READ = {"document.catalog", "document.preview", "document.get", "document.check",
+READ = submission.READ | {"document.catalog", "document.preview", "document.get", "document.check",
         "document.diff", "document.extract"}
 OPS = READ | {"document.create", "document.update", "document.export"}
 TOKEN = re.compile(r"\[\[(\d+):([a-zA-Z0-9_]+)\]\]")
@@ -55,15 +55,28 @@ def expand(value, doc):
         if not 0 <= index < len(doc["evidence"]):
             raise ValueError
         return str(doc["evidence"][index]["metrics"][match.group(2)])
-    result = TOKEN.sub(metric, value)
+    def citation(match):
+        i = int(match.group(1))
+        if not 1 <= i <= len(doc.get("library", [])):
+            raise ValueError
+        return submission.marker(doc, i)
+    result = TOKEN.sub(metric, re.sub(r"\[\[ref:(\d+)\]\]", citation, value))
     if "[[" in result or "]]" in result:
         raise ValueError
     return result
 
 
 def update(doc, changes):
-    if not isinstance(changes, dict) or not changes or changes.keys() - {"title", "section", "references"}:
+    if not isinstance(changes, dict) or not changes or changes.keys() - {"title", "section", "references", "profile", "library"}:
         raise ValueError
+    if "profile" in changes:
+        doc["profile"] = submission.validate(changes["profile"])
+    if "library" in changes:
+        items = submission.library(changes["library"])
+        old = doc.get("library", [])
+        if len(items) < len(old) or any(a["record"] != b["record"] for a,b in zip(old,items)):
+            return error("CITATION_CONFLICT", "library", "已保存题录不能重排或覆盖。请追加更正。")
+        doc["library"] = items
     if "title" in changes:
         title = text(changes["title"], 250).strip()
         if not title:
@@ -102,13 +115,14 @@ def update(doc, changes):
 def lines(doc):
     return [doc["title"], *[line for i, s in enumerate(doc["sections"]) for line in
             [s["heading"] + (" [locked]" if i in doc["locked"] else ""), *s["text"].splitlines()]],
-            *doc["references"]]
+            *submission.cited(doc), json.dumps(doc.get("profile",{}), ensure_ascii=False, sort_keys=True),
+            *[r["status"] + " " + r["locator"] for r in doc.get("library",[])]]
 
 
 def review(db, current, doc):
     from . import evidence
     zh = doc["language"] == "zh"
-    issues = list(doc["warnings"])
+    issues = list(doc["warnings"]) + submission.checks(doc)
     try:
         latest = evidence.provenance(db, current, doc["selection"])
         for old, new in zip(doc["evidence"], latest, strict=True):
@@ -122,7 +136,7 @@ def review(db, current, doc):
     base = load(db, doc["document_id"], 1)
     for i, s in enumerate(doc["sections"]):
         if i >= len(base["sections"]) or s != base["sections"][i]:
-            unbound = re.findall(r"(?<![a-zA-Z0-9_.])[+-]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?%?", TOKEN.sub("", s["text"]))
+            unbound = re.findall(r"(?<![a-zA-Z0-9_.])[+-]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?%?", TOKEN.sub("", re.sub(r"\[\[ref:\d+\]\]", "", s["text"])))
             if unbound:
                 issues.append(s["heading"] + (" · 手改数字请核实 " if zh else " · Verify edited numbers ") +
                               ", ".join(unbound[:20]))
@@ -142,8 +156,20 @@ def publish(folder, doc):
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         stage = Path(tmp) / name
         stage.mkdir()
-        rendered = dict(doc, sections=[dict(s, text=expand(s["text"], doc)) for s in doc["sections"]])
+        rendered = dict(doc, references=submission.cited(doc), sections=[dict(s, text=expand(s["text"], doc)) for s in doc["sections"]])
         publishing.export(rendered, stage)
+        if doc.get("profile"):
+            (stage / "journal.json").write_text(json.dumps(doc["profile"],ensure_ascii=False,indent=2), encoding="utf8")
+        if doc.get("library"):
+            records = [item["record"] for item in doc["library"]]
+            (stage / "citation-review.json").write_text(json.dumps(doc["library"],ensure_ascii=False,indent=2),encoding="utf8")
+            for fmt, suffix in (("csl","json"),("ris","ris"),("bibtex","bib"),("endnote","xml")):
+                try:
+                    data = formats.serialize(fmt, records)
+                except ValueError:
+                    (stage / ("references-" + fmt + "-error.txt")).write_text("Check format limits and special characters.", encoding="utf8")
+                else:
+                    (stage / ("references." + suffix)).write_text(data, encoding="utf8")
         (stage / "evidence.json").write_text(json.dumps({k: doc[k] for k in (
             "document_id", "version", "selection", "evidence", "warnings")}, ensure_ascii=False, indent=2), encoding="utf8")
         files = sorted(name + "/" + p.name for p in stage.iterdir() if p.is_file())
@@ -156,6 +182,10 @@ def dispatch(db, request, current, folder, scoped):
     op = request["op"]
     if op not in READ and not request.get("request_id"):
         raise ValueError
+    if op in submission.READ:
+        # Release the read lock before parsing a file or waiting on a remote catalog.
+        db.rollback()
+        return submission.reference(request)
     if op == "document.catalog":
         rows = []
         if audit.exists(db, "manuscripts"):

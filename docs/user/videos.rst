@@ -33,6 +33,22 @@ Agent 生成英文论文初稿
 
 本段使用本地草稿功能，没有向在线模型发送材料。请作者补充背景、伦理、解释和参考文献，并逐项核实结论。
 
+.. _video-citations:
+
+Agent 工作台插入文献
+--------------------------------
+
+.. raw:: html
+
+   <video controls playsinline preload="none" aria-label="导入并核对引文" poster="_static/videos/citations.webp"
+          style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+     <source src="_static/videos/citations.mp4" type="video/mp4">
+   </video>
+   <p><a href="_static/videos/citations.mp4" download>下载本段 MP4</a> · 0:22</p>
+
+打开已保存的英文初稿，选中 Introduction。从 :doc:`literature` 下载练习文件，导入、核对并加入文献库。
+插入引文后保存新版本，点击“核对证据”。练习条目没有真实原文，保留未核对提示。此操作不会发送材料给模型。
+
 .. _video-agent:
 
 Agent 离线查样本和批准操作

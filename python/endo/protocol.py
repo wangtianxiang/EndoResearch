@@ -27,7 +27,8 @@ def inputs(project_id):
             return expand(item, name)
         return {k: expand(v, name) for k, v in value.items() if k not in ("$schema", "$defs")}
 
-    project = expand(docs["project.schema.json"]["properties"], "project.schema.json")
+    project = {k: expand(v, "project.schema.json")
+               for k, v in docs["project.schema.json"]["properties"].items() if k != "payload"}
     plate = expand(docs["plate-tool.schema.json"]["properties"], "plate-tool.schema.json")
     fields = dict(project, **plate, well=plate["args"]["properties"]["from"])
     result = {}

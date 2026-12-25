@@ -272,3 +272,27 @@ test("review before saving a traceable expression run and reopen statistics", as
   await page.getByText("导出图形与源数据").click();
   await expect(page.getByText(/已导出至 exports/)).toBeVisible({ timeout: 15000 });
 });
+
+test("offline assistant approval, cancellation and shared workspace", async ({ page }) => {
+  await page.getByLabel("项目名称").fill("助手演示");
+  await page.getByText("新建项目", { exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("修订 1");
+  const sample = page.locator(".well-info code");
+  const before = await sample.innerText();
+  await page.getByText("Agent 模式").click();
+  await page.getByLabel("工具", { exact: true }).selectOption("plate_move");
+  await page.getByText("运行模拟").click();
+  await page.getByText("取消操作").click();
+  await expect(sample).toHaveText(before);
+  await page.getByText("运行模拟").click();
+  await page.getByText("批准此操作").click();
+  await expect(page.getByRole("status")).toContainText("修订 2");
+  await expect(sample).not.toHaveText(before);
+  await page.getByText("在工作台打开").click();
+  await page.getByText("撤销上次操作").click();
+  await expect(sample).toHaveText(before);
+  await page.getByText("Agent 模式").click();
+  await expect(page.getByText(/有新版本/)).toBeVisible();
+  await page.getByText("运行模拟").click();
+  await expect(page.locator(".conversation")).toContainText(before);
+});

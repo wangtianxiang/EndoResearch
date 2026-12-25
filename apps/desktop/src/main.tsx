@@ -1,3 +1,4 @@
+import { Assistant } from "./Assistant";
 import { Qpcr } from "./Qpcr";
 import { PlateEditor } from "./PlateEditor";
 import { DesignEditor } from "./DesignEditor";
@@ -12,6 +13,7 @@ function App() {
   const store = useProjects();
   const { project, fields, edit, select, busy, dirty, saving, failure } = store;
   const { name, draft } = fields;
+  const [panel, showPanel] = useState(true);
   const [title, setTitle] = useState("");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const locked = busy || saving || dirty || !!store.conflict;
@@ -61,6 +63,7 @@ function App() {
           </> : dirty && <button onClick={store.resume}>重试保存</button>}
         </div>}
       </section>}
+      <div className={assistant && project && panel ? "split-workspace" : ""}>
       {assistant ? <section>
         <Bot className="symbol" />
         <h1>研究助手</h1>
@@ -68,6 +71,8 @@ function App() {
         <label htmlFor="prompt">问题草稿</label>
         <textarea id="prompt" disabled={busy} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
         <small>当前实验 · {name.trim() || "未命名"}</small>
+        {project && <Assistant key={project.id} id={project.id} revision={project.revision} prompt={draft}
+          locked={locked} panel={panel} toggle={() => showPanel(!panel)} workbench={() => setAssistant(false)} />}
       </section> : <section>
         <NotebookPen className="symbol" />
         <h1>实验工作台</h1>
@@ -80,14 +85,17 @@ function App() {
           change={design => edit({ ...fields, design })} />}
         <button className="primary" onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
       </section>}
-      {project && fields.design && <div hidden={assistant}>
+      <div hidden={assistant && !panel}>
+      {project && fields.design && <div>
         <Qpcr key={project.id} id={project.id} revision={project.revision} design={fields.design}
           roster={project.roster} pending={locked} disabled={busy} change={design => edit({ ...fields, design })} />
       </div>}
-      {project && project.design && <div hidden={assistant || dirty || saving}>
+      {project && project.design && <div hidden={dirty || saving}>
         <PlateEditor key={project.id} project={project} design={project.design} disabled={locked}
           act={action => void select({ ...action, id: project.id, revision: project.revision })} />
       </div>}
+      </div>
+      </div>
     </main>
   </>;
 }

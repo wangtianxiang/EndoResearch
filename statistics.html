@@ -31,7 +31,7 @@
 <link href="_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
-    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=a0825cb3" />
+    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=5df2bdd9" />
   
   <!-- So that users can add custom icons -->
   <script src="_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -464,6 +464,13 @@ SD 表示样本间离散程度，SEM 为 SD 除以 n 的平方根。有效样本
 <p>软件在 <strong>ΔCt 尺度</strong> 上执行双侧检验。先读组名和对照，再看 ΔCt 差、95% 置信区间与 p 值。
 示例选 Welch t，GroupB 减 Control 的 ΔCt 差应为 <strong>−1</strong> 。负号表示该组平均 ΔCt 较低，不能把 −1 当作相对量倍数。
 多组时还会显示总体 ANOVA 的 p 值。若存在多批次、重复测量或混杂，请先确认统计设计；不要通过删除配对或批次信息强行运行。</p>
+<figure class="align-default" id="id5">
+<a class="reference internal image-reference" href="_images/results.png"><img alt="分析历史显示四行样本、两行组别汇总和 Welch 检验结果" src="_images/results.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">从上到下分别看单个样本、组均值和检验结果。本例两组各有两个样本，区间跨过零，不能凭均值高低认定组间有差异。</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 </section>
 <section id="id4">
 <h2>制作图形和导出<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
@@ -473,6 +480,13 @@ SD 表示样本间离散程度，SEM 为 SD 除以 n 的平方根。有效样本
 <li><p>点 <span class="guilabel">保存图形版本</span> ，再点 <span class="guilabel">导出图形与源数据</span> 。在项目的 <code class="docutils literal notranslate"><span class="pre">exports</span></code> 下找到同一目录中的 SVG、PDF、PNG 和 CSV。</p></li>
 <li><p>只有已保存且没有未提交改动的版本可以导出。窗口内草稿可切换回来继续编辑，关闭应用前请显式保存。若有外部更新，参见 <a class="reference internal" href="help.html"><span class="doc">冲突、备份与排查</span></a> 。</p></li>
 </ol>
+<figure class="align-default" id="id6">
+<a class="reference internal image-reference" href="_images/graph.png"><img alt="Control 和 GroupB 各有两个散点，横线为均值，误差线为 SEM" src="_images/graph.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">选择散点与均值、误差线选 SEM。每个点对应一个独立样本。左组横线在 1.25，右组横线在 2.50。点击一个点可追查原始数据。</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 <p>图源 CSV 是绘图使用的样本数据。若需报告统计结果，请另外记录所选分析 ID、检验方法、效应量、区间及 p 值。</p>
 </section>
 </section>

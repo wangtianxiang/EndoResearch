@@ -10,3 +10,11 @@ html[data-theme="dark"] { --pst-color-primary: #65d9c6; --pst-color-secondary: #
 .routes a { display: block; font-size: 1.13rem; font-weight: 700; margin-bottom: .35rem; }
 .bd-article .guilabel { display: inline-block; max-width: 100%; white-space: normal; }
 .bd-article td p { overflow-wrap: anywhere; }
+.download-windows p { margin: .5rem 0; }
+.bd-article .download-windows p:first-child a {
+  display: inline-block; padding: .65rem 1.2rem; border-radius: .6rem;
+  color: white; background: #08675f; font-weight: 700; text-decoration: none;
+}
+.bd-article .download-windows p:first-child a:hover { background: #064c47; text-decoration: underline; }
+.bd-article figure img { border: 1px solid var(--pst-color-border); border-radius: .6rem; }
+.bd-article figure figcaption { text-align: left; font-size: .97rem; }

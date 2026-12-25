@@ -31,7 +31,7 @@
 <link href="_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
-    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=a0825cb3" />
+    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=5df2bdd9" />
   
   <!-- So that users can add custom icons -->
   <script src="_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -399,20 +399,20 @@
 <h1>安装与第一个项目<a class="headerlink" href="#id1" title="Link to this heading">#</a></h1>
 <section id="windows">
 <h2>安装 Windows 测试版<a class="headerlink" href="#windows" title="Link to this heading">#</a></h2>
-<ol class="arabic">
-<li><p>登录 GitHub，打开 <a class="reference external" href="https://github.com/wangtianxiang/EndoResearch/actions/workflows/ci.yml?query=branch%3Amain">构建记录</a> ，选择 main 上成功的运行。
-在页面底部 <strong>Artifacts</strong> 下载名称以 <code class="docutils literal notranslate"><span class="pre">EndoResearch-Windows-x64</span></code> 开头的压缩包。制品保留 14 天，过期后请选择更新的成功运行。</p></li>
-<li><p>解压，在解压目录的 PowerShell 中执行下列命令。将第一行输出的 SHA-256 与第二行文件中同名安装程序的摘要逐字核对。</p>
-<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="nb">Get-FileHash</span> <span class="p">.\*</span><span class="n">-setup</span><span class="p">.</span><span class="n">exe</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
-<span class="nb">Get-Content</span> <span class="p">.\</span><span class="n">SHA256SUMS</span><span class="p">.</span><span class="n">txt</span>
-</pre></div>
+<div class="download-windows docutils container">
+<p><a class="reference external" href="https://github.com/wangtianxiang/EndoResearch/releases/download/v0.1.0-alpha.1/EndoResearch-Windows-x64-setup.exe">下载 Windows 64 位安装包</a></p>
+<p>v0.1.0-alpha.1 · 未签名测试版 · <a class="reference external" href="https://github.com/wangtianxiang/EndoResearch/releases">查看所有版本</a></p>
 </div>
-</li>
-<li><p>核对来源和摘要后，运行名称以 <code class="docutils literal notranslate"><span class="pre">-setup.exe</span></code> 结尾的程序，按提示安装到当前用户。应用带有本地计算服务，无需另装 Python。离线设备请预先安装 <a class="reference external" href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft Edge WebView2 Runtime</a> 。</p></li>
+<ol class="arabic simple">
+<li><p>在 Windows 的 <strong>设置 → 系统 → 系统信息</strong> 中查看“系统类型”。请使用基于 x64 的 64 位 Windows 电脑。单位管理的电脑请先确认安装权限。</p></li>
+<li><p>点击上方下载按钮。浏览器没有开始下载时，打开“查看所有版本”，找到对应版本，展开 <strong>Assets（附件）</strong> ，点击 <strong>EndoResearch-Windows-x64-setup.exe</strong> 。无需登录、下载源代码或解压。</p></li>
+<li><p>在浏览器按 <strong>Ctrl + J</strong> 打开下载列表。确认文件来自本项目的 GitHub 发布页，双击安装包，按提示完成安装。首次安装建议联网，软件已包含计算所需组件。</p></li>
+<li><p>在 Windows 开始菜单搜索 <strong>EndoResearch</strong> 并启动。看到“普通模式”和“Agent 模式”后，先用普通模式练习，无需注册模型账号。</p></li>
 </ol>
 <div class="admonition warning">
 <p class="admonition-title">警告</p>
-<p>当前测试包没有代码签名。来源不明、校验失败或系统阻止运行时请暂停并联系维护者，保留系统防护。</p>
+<p>测试版尚未签名。若 Windows 提示发布者未知、文件被拦截或单位限制安装，请暂停并联系信息部门，保留系统防护。
+更新已有版本前请先 <a class="reference internal" href="help.html"><span class="doc">备份项目</span></a> 。离线电脑请让信息部门预装 <a class="reference external" href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft Edge WebView2 Runtime</a> 。</p>
 </div>
 </section>
 <section id="id3">
@@ -423,6 +423,13 @@
 <li><p>关闭并重新打开应用，核对项目名和实验名。<span class="guilabel">打开项目</span> 优先列出最近五个项目，同名项目可用 ID 前缀区分。</p></li>
 <li><p>有数据时点 <span class="guilabel">快捷导入</span> 。想调整设计时点 <span class="guilabel">继续实验</span> 。已有结果时点 <span class="guilabel">查看分析历史</span> 。</p></li>
 </ol>
+<figure class="align-default" id="id5">
+<a class="reference internal image-reference" href="_images/workbench.png"><img alt="练习一已保存，项目下方有继续实验、快捷导入、查看分析历史三个入口" src="_images/workbench.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">先看右上角的“已保存”，再选择下一步。第一次用示例文件时，点中间的“快捷导入”。</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 </section>
 <section id="id4">
 <h2>项目文件在哪里<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>

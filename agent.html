@@ -31,7 +31,7 @@
 <link href="_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
-    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=a0825cb3" />
+    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=5df2bdd9" />
   
   <!-- So that users can add custom icons -->
   <script src="_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
@@ -397,7 +397,7 @@
                   
   <section id="agent">
 <h1>用 Agent 描述任务<a class="headerlink" href="#agent" title="Link to this heading">#</a></h1>
-<p>打开项目，切换到 <span class="guilabel">Agent 模式</span> 。先判断希望得到 <strong>文字解释</strong> 、 <strong>本地操作</strong> 还是 <strong>外部客户端查询</strong> 。</p>
+<p>打开项目，切换到 <span class="guilabel">Agent 模式</span> 。第一次使用且没有模型账号时，直接从 <a class="reference internal" href="#offline-demo"><span class="std std-ref">离线练习</span></a> 开始。需要用自己的话提问时，请先确认已配置在线服务。</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 25.0%" />
@@ -442,10 +442,17 @@
 <p>只想理解术语时选择“仅本次问题”，例如“请用两句话解释 SD 和 SEM 各自表示什么”。模型不会自动看到历史消息或原始文件。
 也可授权“本次问题与培养板总数”。每次最多回传一种数量，模型不能直接改项目、读取整张数据表或替你批准分析。</p>
 </section>
-<section id="id2">
-<h2>练习二　离线操作与批准<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<section id="offline-demo">
+<span id="id2"></span><h2>练习二　离线操作与批准<a class="headerlink" href="#offline-demo" title="Link to this heading">#</a></h2>
 <p>没有模型账号也能练习。在合成项目中输入“查看第一块板的首孔”，选择 <span class="guilabel">离线模拟</span> 和工具 <span class="guilabel">查看孔板</span> ，板 ID 填 <code class="docutils literal notranslate"><span class="pre">plate01</span></code> ，点 <span class="guilabel">运行模拟</span> 。
 对话会显示首孔 A1 的样本 ID 或空孔。离线模式将文字保存为操作说明，实际任务由工具选择框决定。</p>
+<figure class="align-default" id="id4">
+<a class="reference internal image-reference" href="_images/agent.png"><img alt="离线模拟查看 plate01，浅色回复框显示首孔 A1 和样本编号" src="_images/agent.png" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">浅色框上方是你的问题，下面一行是结果。将 A1 的编号与普通模式下同一项目的 A1 对照。每个项目的编号不同。</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 <p>选择 <span class="guilabel">交换孔位</span> 时，先核对起点、终点和待批准修订。点 <span class="guilabel">取消操作</span> 可放弃，只有 <span class="guilabel">批准此操作</span> 才会提交。
 若结果未知，请先核对最新版本和提交提示，避免重复操作。</p>
 <p><span class="guilabel">放大工作区</span> 可查看共享编辑器，<span class="guilabel">返回对话</span> 可继续提问。
@@ -462,6 +469,7 @@ Codex 还需要安装可信的 Codex CLI，确保 <code class="docutils literal 
 </section>
 <section id="codex">
 <h2>外部 Codex 连接本地项目<a class="headerlink" href="#codex" title="Link to this heading">#</a></h2>
+<p>以下是供信息部门或熟悉命令行的使用者参考的可选设置。普通模式和内置助手都不需要这一步。</p>
 <p>在应用安装目录打开 PowerShell，使用合成项目练习。先用桌面打开一次旧项目完成迁移。</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="nv">$engine</span> <span class="p">=</span> <span class="s1">'.\engine\endo\endo.exe'</span>
 <span class="nv">$library</span> <span class="p">=</span> <span class="nb">Join-Path</span> <span class="nv">$env:LOCALAPPDATA</span> <span class="s1">'com.wangtianxiang.endoresearch\projects'</span>
@@ -525,7 +533,7 @@ Codex 还需要安装可信的 Codex CLI，确保 <code class="docutils literal 
   <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">练习一　自然语言提问</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">练习二　离线操作与批准</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#offline-demo">练习二　离线操作与批准</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">配置在线提供方</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#codex">外部 Codex 连接本地项目</a></li>
 </ul>

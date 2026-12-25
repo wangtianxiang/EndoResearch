@@ -60,7 +60,8 @@ export function useProjects() {
       const pending = localStorage.getItem(pendingKey(item.id));
       const restored = pending && JSON.parse(pending);
       const { name, draft } = restored || item;
-      const next = { name, draft, design: restored?.design ?? item.design };
+      const design = restored?.design ?? item.design;
+      const next = { name, draft, design: { ...design, mix: design.mix ?? item.design.mix } };
       if (typeof next.name !== "string" || typeof next.draft !== "string") throw new Error();
       localStorage.setItem(lastKey, item.id);
       if (request.op === "create" && project && dirty) {

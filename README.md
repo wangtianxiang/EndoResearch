@@ -87,3 +87,11 @@ $item = '{"op":"create","title":"Demo"}' | python -m endo.cli $library | Convert
 - 每次交换、锁定和重新排板都写入完整项目修订。撤销会回退整个项目的上一次操作，可连续使用。选中位置和板号保存在本机。
 
 命令行请求使用项目 id 和当前 revision。plate.arrange 接受 mode 为 balanced 或 sequential，仅在布局失效后显式传 reset=true 才会丢弃旧布局。plate.lock 切换 source 的锁定状态。plate.swap 原子交换 source 与 target。位置从 0 开始，按板号、行、列依次递增。12 孔板的第一板 A1 为 0，第二板 A1 为 12。响应 layout 中 rows、cols 表示板型，locked 为锁孔位置数组，wells 中每个位置存储样本 UUID 与技术重复序号组成的二元数组或 null。布局不可用时 layout 为 null。can_undo 表示是否可撤销。
+
+## 配液与用量
+
+在实验设计中展开“配液参数”，核对示例值后编辑。当前支持单一化合物和一种溶剂，假设母液与稀释液的溶剂比例相同。零浓度组用等体积稀释液匹配载体。终体积包含加样体积。实际加药次数用于累计相同设计的用量，范围为 1–999 次，不根据干预期推算。
+
+培养板下方可查看本板单次、全部板单次和全部板累计用量。每组按实际占用孔数汇总，空孔不计，母液与稀释液构成加样液。超出母液浓度或终溶剂比例上限时阻止导出。低于最小移液量时提示预混或扩大批量，提示随 CSV 一起导出。界面与导出共用 Python 服务的十进制计算结果，用量显示最多 10 位有效数字。请在使用前独立核对参数与精度。
+
+CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标识。命令行使用 mix.calculate 或 mix.export，并指定项目 id、当前 revision、从 1 开始的 plate 和 scope（plate、all 或 events）。返回 rows 分组明细、total 总体积、solvent 终溶剂百分比及 warnings。校验失败时返回 errors，成功导出另返回 filename。

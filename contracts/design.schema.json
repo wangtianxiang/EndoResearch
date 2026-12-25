@@ -14,6 +14,22 @@
     "plate": { "$ref": "#/$defs/field" },
     "volume": { "$ref": "#/$defs/field" },
     "addition": { "$ref": "#/$defs/field" },
+    "mix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["compound", "vehicle", "stock", "overage", "vehiclePct", "mediumPct", "limit", "minimum", "events"],
+      "properties": {
+        "compound": { "$ref": "#/$defs/field" },
+        "vehicle": { "$ref": "#/$defs/field" },
+        "stock": { "$ref": "#/$defs/field" },
+        "overage": { "$ref": "#/$defs/field" },
+        "vehiclePct": { "$ref": "#/$defs/field" },
+        "mediumPct": { "$ref": "#/$defs/field" },
+        "limit": { "$ref": "#/$defs/field" },
+        "minimum": { "$ref": "#/$defs/field" },
+        "events": { "$ref": "#/$defs/field" }
+      }
+    },
     "groups": {
       "type": "array",
       "minItems": 1,

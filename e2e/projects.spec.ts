@@ -63,7 +63,7 @@ test("design changes, validation and sample identity", async ({ page }) => {
   await page.getByText("新建项目", { exact: true }).click();
   await expect(page.getByText("24 个独立样本")).toBeVisible();
   await expect(page.getByText("2 块培养板")).toBeVisible();
-  await page.locator("summary").click();
+  await page.getByText("查看样本清单").click();
   const first = await page.locator(".samples code").first().innerText();
   await page.getByLabel("每组独立样本数 n").fill("7");
   await page.getByLabel("第 1 组名称").fill("更名");
@@ -121,4 +121,25 @@ test("swap across plates, reopen, lock, undo and drag", async ({ page }) => {
   await wells.last().click();
   await expect(page.locator(".well-info")).toContainText("H12 · 空孔");
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(760);
+});
+
+test("mix summary follows plate scope, rejects invalid inputs and exports", async ({ page }) => {
+  await page.getByLabel("项目名称").fill("合成示例");
+  await page.getByText("新建项目", { exact: true }).click();
+  const summary = page.locator(".mix-summary");
+  await expect(summary).toContainText("总量 13200 μL");
+  await page.getByLabel("配液汇总范围").selectOption("all");
+  await expect(summary).toContainText("总量 26400 μL");
+  await page.getByText("配液参数", { exact: true }).click();
+  await page.getByLabel("实际加药次数").fill("3");
+  await expect(page.getByRole("status")).toContainText("已保存");
+  await page.getByLabel("配液汇总范围").selectOption("events");
+  await expect(summary).toContainText("总量 79200 μL");
+  await page.getByText("导出配液单 CSV").click();
+  await expect(summary).toContainText(/exports\/mix-r\d+-.*\.csv/);
+  await page.getByLabel("母液浓度 (mM)").fill("10");
+  await expect(summary.getByRole("alert")).toContainText("无法稀释");
+  await expect(summary.getByRole("button")).toHaveCount(0);
+  await page.reload();
+  await expect(summary.getByRole("alert")).toContainText("无法稀释");
 });

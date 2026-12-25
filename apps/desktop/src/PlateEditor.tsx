@@ -1,3 +1,4 @@
+import { MixSummary } from "./Mix";
 import { useState } from "react";
 import { LockKeyhole, UnlockKeyhole, Undo2, ArrowLeftRight } from "lucide-react";
 import type { Design, Roster } from "./DesignEditor";
@@ -133,5 +134,6 @@ export function PlateEditor({ project, design, disabled, act }: Props) {
       </>}
     </div>
     <small>同板可拖放交换。锁孔在重新排板时保留位置，空孔也可锁定。</small>
+    {!disabled && <MixSummary id={project.id} revision={project.revision} plate={current + 1} mix={design.mix} />}
   </section>;
 }

@@ -15,6 +15,29 @@ function App() {
   const { project, fields, edit, select, busy, dirty, saving, failure } = store;
   const { name, draft } = fields;
   const [panel, showPanel] = useState(true);
+  const [wide, expand] = useState(false);
+  const recent = store.recent.flatMap(id => store.entries.filter(entry => entry.id === id));
+  const others = store.entries.filter(entry => !store.recent.includes(entry.id));
+  const options = (entries: typeof recent) => entries.map(e =>
+    <option key={e.id} value={e.id}>{e.title} · {e.id.slice(0, 8)}</option>);
+
+  function navigate(target: "experiment" | "import-data" | "saved-results" | "restore" | "enlarge") {
+    if (target === "experiment") setAssistant(false);
+    showPanel(true);
+    expand(target === "restore");
+    requestAnimationFrame(() => {
+      const el = document.getElementById(target);
+      if (!el) return;
+      if (el instanceof HTMLDetailsElement) {
+        const outer = el.parentElement?.closest("details");
+        if (outer) outer.open = true;
+        el.open = true;
+      }
+      const control = el.querySelector("summary") ?? el;
+      control.focus();
+      control.scrollIntoView({ block: "center" });
+    });
+  }
   const [title, setTitle] = useState("");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const locked = busy || saving || dirty || !!store.conflict;
@@ -23,7 +46,7 @@ function App() {
     <header>
       <strong><FlaskConical /> EndoResearch</strong>
       <nav aria-label="工作模式">
-        <button disabled={inFlight} aria-pressed={!assistant} onClick={() => setAssistant(false)}><LayoutGrid />普通模式</button>
+        <button disabled={inFlight} aria-pressed={!assistant} onClick={() => { expand(false); setAssistant(false); }}><LayoutGrid />普通模式</button>
         <button aria-pressed={assistant} onClick={() => setAssistant(true)}><Bot />Agent 模式</button>
       </nav>
       <span><ShieldCheck /> 本地项目</span>
@@ -46,12 +69,18 @@ function App() {
           <select aria-label="打开项目" disabled={inFlight || locked || (!project && !!(name || draft))} value=""
             onChange={e => void select({ op: "open", id: e.target.value })}>
             <option value="" disabled>打开项目（{store.entries.length}）</option>
-            {store.entries.map(e => <option key={e.id} value={e.id}>{e.title} · {e.id.slice(0, 8)}</option>)}
+            {recent.length > 0 && <optgroup label="最近项目">{options(recent)}</optgroup>}
+            {others.length > 0 && <optgroup label="全部其他项目">{options(others)}</optgroup>}
           </select>
           <button disabled={inFlight || locked || !project || !project.can_undo}
             onClick={() => project && void select({ op: "undo", id: project.id, revision: project.revision })}>
             撤销上次保存</button>
         </div>
+        {project && <div className="tools shortcuts" aria-label="项目快捷操作" role="group">
+          <button disabled={busy || inFlight} onClick={() => navigate("experiment")}>继续实验</button>
+          <button disabled={locked || inFlight} onClick={() => navigate("import-data")}>快捷导入</button>
+          <button disabled={locked || inFlight} onClick={() => navigate("saved-results")}>查看分析历史</button>
+        </div>}
         {store.syncNote && !store.conflict && <small aria-live="polite">{store.syncNote}</small>}
         {(failure || store.conflict) && <div role="alert">{failure}
           {store.conflict ? <>
@@ -64,8 +93,8 @@ function App() {
           </> : dirty && <button onClick={store.resume}>重试保存</button>}
         </div>}
       </section>}
-      <div className={assistant && project && panel ? "split-workspace" : ""}>
-      {assistant ? <section>
+      <div className={assistant && wide ? "wide-workspace" : assistant && project && panel ? "split-workspace" : ""}>
+      {assistant ? <section hidden={wide}>
         <Bot className="symbol" />
         <h1>研究助手</h1>
         <p>尚未连接模型。仅在确认发送后才会向所选服务提交问题。</p>
@@ -73,7 +102,8 @@ function App() {
         <textarea id="prompt" disabled={busy || inFlight} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
         <small>当前实验 · {name.trim() || "未命名"}</small>
         {project && <Assistant key={project.id} id={project.id} revision={project.revision} prompt={draft}
-          busy={inFlight} wait={setInFlight} locked={locked} panel={panel} toggle={() => showPanel(!panel)} workbench={() => setAssistant(false)} />}
+          busy={inFlight} wait={setInFlight} locked={locked} panel={panel} toggle={() => showPanel(!panel)} enlarge={() => navigate("restore")}
+          workbench={() => navigate("experiment")} />}
       </section> : <section>
         <NotebookPen className="symbol" />
         <h1>实验工作台</h1>
@@ -87,6 +117,7 @@ function App() {
         <button className="primary" onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
       </section>}
       <div hidden={assistant && !panel}>
+      {assistant && wide && <button className="primary" id="restore" onClick={() => navigate("enlarge")}>返回对话</button>}
       {project && fields.design && <div>
         <Qpcr key={project.id} id={project.id} revision={project.revision} design={fields.design}
           roster={project.roster} pending={locked || inFlight} disabled={busy || inFlight} change={design => edit({ ...fields, design })} />

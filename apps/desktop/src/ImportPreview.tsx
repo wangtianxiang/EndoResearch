@@ -61,7 +61,7 @@ export function ImportPreview({ id, revision, disabled }: { id: string; revision
   }
 
   const [tick, refresh] = useState(0);
-  return <><details>
+  return <><details id="import-data">
     <summary>CSV / XLSX 导入预览</summary>
     <small>只读预览，尚未复核。请选择 UTF-8 CSV 或 XLSX 第一张表，最大 1 MiB，无公式。</small>
     <input aria-label="选择检测文件" type="file" accept=".csv,.xlsx" disabled={disabled || busy}

@@ -17,6 +17,14 @@ type Request =
 type Changes = { revision: number; cursor: number };
 const conflictMessage = "其他窗口已更新项目。当前草稿保留在本机，自动保存已暂停。";
 
+const recentKey = "endo.recent";
+function recentIds(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(recentKey) ?? "[]");
+    return Array.isArray(ids) ? [...new Set(ids.filter(i => typeof i === "string"))].slice(0, 5) : [];
+  } catch { return []; }
+}
+
 const lastKey = "endo.last";
 const pendingKey = (id: string) => "endo.pending." + id;
 const empty: Fields = { name: "", draft: "" };
@@ -28,6 +36,7 @@ function changed(project: Project, fields: Fields) {
 
 export function useProjects() {
   const desktop = isTauri();
+  const [recent, setRecent] = useState(recentIds);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [project, setProject] = useState<Project>();
   const [fields, setFields] = useState(empty);
@@ -80,7 +89,12 @@ export function useProjects() {
       const design = restored?.design ?? item.design;
       const next = { name, draft, design: { ...design, mix: design.mix ?? item.design.mix, qpcr: design.qpcr ?? item.design.qpcr } };
       if (typeof next.name !== "string" || typeof next.draft !== "string") throw new Error();
-      localStorage.setItem(lastKey, item.id);
+      const nextRecent = [item.id, ...recentIds().filter(id => id !== item.id)].slice(0, 5);
+      setRecent(nextRecent);
+      try {
+        localStorage.setItem(lastKey, item.id);
+        localStorage.setItem(recentKey, JSON.stringify(nextRecent));
+      } catch { /* History is optional. A storage quota must not turn a successful write into a retry. */ }
       if (project && (discard || request.op === "create")) {
         clearCache(project.id);
       }
@@ -200,7 +214,7 @@ export function useProjects() {
     return () => window.clearTimeout(timer);
   }, [project, fields, saving, busy, failure, dirty, retry, conflict]);
 
-  return { desktop, entries, project, fields, edit, select, busy, failure, dirty, saving,
+  return { desktop, entries, recent, project, fields, edit, select, busy, failure, dirty, saving,
     syncNote, conflict,
     discard: () => project && select({ op: "open", id: project.id }, true),
     resume: () => { setFailure(""); setRetry(n => n + 1); } };

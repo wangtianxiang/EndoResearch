@@ -367,3 +367,39 @@ test("conversation consent is single-use and navigation waits for cancellation",
   await expect(page.locator(".conversation article")).toHaveCount(1);
   await expect(page.locator(".conversation")).not.toContainText("cancelled reply");
 });
+
+test("recent projects and keyboard shortcuts preserve the shared workspace", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 768 });
+  for (const title of ["Older", "Newer"]) {
+    await page.getByLabel("项目名称").fill(title);
+    await page.getByText("新建项目", { exact: true }).click();
+    await expect(page.locator(".library strong")).toHaveText(title);
+  }
+  const recent = page.locator('optgroup[label="最近项目"] option');
+  await expect(recent).toHaveText([/^Newer/, /^Older/]);
+  await page.getByLabel("打开项目").selectOption({ index: 2 });
+  await expect(page.locator(".library strong")).toHaveText("Older");
+  await page.reload();
+  await expect(recent).toHaveText([/^Older/, /^Newer/]);
+  await page.getByText("快捷导入").press("Enter");
+  await expect(page.getByText("CSV / XLSX 导入预览")).toBeFocused();
+  await expect(page.getByLabel("选择检测文件")).toBeVisible();
+  await page.getByText("Agent 模式").click();
+  await page.getByLabel("问题草稿").fill("keep this draft");
+  await expect(page.getByRole("status")).toContainText("修订 2");
+  await page.getByText("收起工作区").click();
+  await page.getByText("放大工作区").click();
+  await expect(page.getByText("返回对话")).toBeFocused();
+  await expect(page.getByLabel("选择检测文件")).toBeVisible();
+  await page.getByText("返回对话").press("Enter");
+  await expect(page.getByText("放大工作区")).toBeFocused();
+  await expect(page.getByLabel("问题草稿")).toHaveValue("keep this draft");
+  await page.getByText("查看分析历史").click();
+  await expect(page.getByText("分析历史与统计", { exact: true })).toBeFocused();
+  await page.getByText("继续实验").click();
+  await expect(page.getByLabel("实验名称")).toBeFocused();
+  for (const width of [760, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 768 });
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});

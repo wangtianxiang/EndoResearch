@@ -115,3 +115,13 @@ code { white-space: nowrap }
   .split-workspace { display: grid; grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr); gap: 16px; align-items: start }
   .split-workspace .qpcr { margin-top: 0 }
 }
+main:has(.wide-workspace) { max-width: 1600px }
+.shortcuts { margin-bottom: 0 }
+.shortcuts button, .conversation button { color: var(--accent); background: #f4faf9 }
+.library select { min-width: 0 }
+@media (max-width: 700px) {
+  .library .row { flex-wrap: wrap }
+  .library select { width: 100% }
+  .library .row input { flex: 1 1 150px }
+  .group-line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+}

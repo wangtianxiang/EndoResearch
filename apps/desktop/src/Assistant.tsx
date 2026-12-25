@@ -9,9 +9,10 @@ type Result = { revision: number; wells: ([string, number] | null)[];
   data: { runs: { run_id: string }[]; figures: { figure_id: string; version: number;
     spec: Record<string, unknown> }[]; samples: unknown[]; version: number } };
 
-export function Assistant({ id, revision, prompt, locked, workbench, panel, toggle, busy, wait }: {
+export function Assistant({ id, revision, prompt, locked, workbench, panel, toggle, enlarge, busy, wait }: {
   id: string; revision: number; prompt: string; locked: boolean; workbench: () => void;
   busy: boolean; wait: (active: boolean) => void;
+  enlarge: () => void;
   panel: boolean; toggle: () => void;
 }) {
   const [provider, pick] = useState("offline");
@@ -147,11 +148,13 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
       </select>
       <button disabled={loading || busy || !!proposal} onClick={() => switchThread(crypto.randomUUID())}>新会话</button>
       <button onClick={toggle}>{panel ? "收起工作区" : "展开工作区"}</button>
+      <button id="enlarge" disabled={busy} onClick={enlarge}>放大工作区</button>
       <button disabled={busy} onClick={workbench}>在工作台打开</button>
     </div>
     <div className="conversation">{messages.filter(m => m.thread === thread).map(m =>
       <article key={m.message_id}><b>{m.prompt}</b><p>{m.reply}</p>
         <small>{m.provider} · {m.object} · 修订 {m.revision}{m.revision !== revision && " · 有新版本"}</small>
+        {m.revision !== revision && <button disabled={busy || locked} onClick={workbench}>查看当前项目版本</button>}
       </article>)}</div>
     <label>提供方<select aria-label="提供方" disabled={loading || busy || !!proposal} value={provider}
       onChange={e => { pick(e.target.value); review(""); note(""); }}>

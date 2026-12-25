@@ -1,6 +1,7 @@
 """Exercise the public transports against a single synthetic project."""
 import asyncio
 from contextlib import closing
+from datetime import timedelta
 import json
 from pathlib import Path
 import sqlite3
@@ -33,8 +34,10 @@ def test_concurrent_processes_replay_and_reopen(tmp_path):
         return json.loads(process.stdout)
 
     async def run():
-        async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as client:
+        async with stdio_client(params) as (reader, writer), ClientSession(
+                reader, writer, read_timeout_seconds=timedelta(seconds=30)) as client:
             await client.initialize()
+            await client.list_tools()
 
             async def mcp(name, args):
                 reply = await client.call_tool(name, args)
@@ -45,7 +48,7 @@ def test_concurrent_processes_replay_and_reopen(tmp_path):
 
             denied = dict(target, project_id=other["id"])
             assert (await mcp("plate_get", denied))["error"] == "PERMISSION_DENIED"
-            assert cli("plate_get", denied)["error"] == "PERMISSION_DENIED"
+            assert (await asyncio.to_thread(cli, "plate_get", denied))["error"] == "PERMISSION_DENIED"
             for revision in (1, 2):
                 move = dict(target, expected_revision=revision,
                             args={"mode": "swap", "from": "A1", "to": "B2", "target_plate": "plate02"})
@@ -62,20 +65,20 @@ def test_concurrent_processes_replay_and_reopen(tmp_path):
                 if "error" in right:
                     assert await mcp("plate_move", a) == left
                 else:
-                    assert cli("plate_move", b) == right
+                    assert await asyncio.to_thread(cli, "plate_move", b) == right
                 plate = await mcp("plate_get", target)
                 assert plate["revision"] == revision + 1
-                assert plate == cli("plate_get", target)
+                assert plate == await asyncio.to_thread(cli, "plate_get", target)
                 assert plate == handle(root, dict(op="assistant.tool", id=key,
                                                   payload=dict(target, tool="plate_get")))
                 expected = created["layout"]["wells"][17 if revision == 1 else 0]
                 assert plate["wells"][0] == expected
             context = dict(project_id=key)
-            assert await mcp("sample_list", context) == cli("sample_list", context)
+            assert await mcp("sample_list", context) == await asyncio.to_thread(cli, "sample_list", context)
             events = await mcp("project_changes", dict(context, after=0))
             assert [e["revision"] for e in events["data"]["events"] if e["op"] == "plate.swap"] == [2, 3]
 
-    asyncio.run(run())
+    asyncio.run(asyncio.wait_for(run(), timeout=120))
     reopened = handle(root, dict(op="open", id=key))
     assert reopened["revision"] == 3 and reopened["layout"] == created["layout"]
     assert reopened["draft"] == created["draft"]
@@ -115,15 +118,17 @@ def test_read_only_snapshot_matches_host_and_assistant(tmp_path):
     params = StdioServerParameters(command=sys.executable, args=[*args, "--mcp"], cwd=cwd)
 
     async def read_back():
-        async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as client:
+        async with stdio_client(params) as (reader, writer), ClientSession(
+                reader, writer, read_timeout_seconds=timedelta(seconds=30)) as client:
             await client.initialize()
+            await client.list_tools()
             for name, fields in [("qpcr_qc", source), ("analysis_get", run), ("stats_run", dict(run, method="welch")),
                                  ("analysis_list", {}), ("figure_list", run)]:
                 inputs = dict(project_id=key, expected_revision=1, **fields)
                 payload = dict(tool=name, **inputs)
                 result = await client.call_tool(name, inputs)
                 assert not result.isError
-                out = subprocess.check_output([sys.executable, *args], cwd=cwd,
+                out = await asyncio.to_thread(subprocess.check_output, [sys.executable, *args], cwd=cwd,
                                               input=json.dumps(payload).encode(), timeout=30)
                 assert result.structuredContent == json.loads(out)
                 data = result.structuredContent["data"]
@@ -135,4 +140,4 @@ def test_read_only_snapshot_matches_host_and_assistant(tmp_path):
             denied = await client.call_tool("figure_update", {k: v for k, v in proposal.items() if k != "tool"})
             assert denied.isError and denied.structuredContent["error"] == "PERMISSION_DENIED"
 
-    asyncio.run(read_back())
+    asyncio.run(asyncio.wait_for(read_back(), timeout=120))

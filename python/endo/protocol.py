@@ -44,6 +44,10 @@ def schemas(project_id):
     envelope = docs["tool-result.schema.json"]["oneOf"][-1]
     plate_result = docs["plate-result.schema.json"]["oneOf"][0]
     data = {
+        "reference_search": "reference.search",
+        "reference_verify": "reference.verify",
+        "reference_parse": "reference.parse",
+        "reference_format": "reference.format",
         "document_catalog": "document.catalog",
         "document_preview": "document.preview",
         "document_create": "document.create",
@@ -89,6 +93,8 @@ def inputs(project_id):
 def configuration(root, grant):
     args = [] if getattr(sys, "frozen", False) else ["-m", "endo.cli"]
     args += [str(root), "--project-id", grant.project_id, "--mcp"]
+    if grant.literature:
+        args.append("--allow-literature")
     if grant.writable:
         args.append("--allow-write")
     print("[mcp_servers.endoresearch]")
@@ -115,8 +121,9 @@ async def serve(root, grant):
     async def tools():
         return [types.Tool(name=k, description=t.name + (" (write)" if t.write else " (read only)"),
                            inputSchema=requests[k], outputSchema=responses[k], annotations=types.ToolAnnotations(
-                               readOnlyHint=not t.write, openWorldHint=False))
-                for k, t in TOOLS.items() if grant.writable or not t.write]
+                               readOnlyHint=not t.write, openWorldHint=k in ("reference_search","reference_verify")))
+                for k, t in TOOLS.items() if (grant.writable or not t.write)
+                and (grant.literature or k not in ("reference_search","reference_verify"))]
 
     @server.call_tool(validate_input=False)
     async def invoke(name, arguments):

@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "search": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "matches"
+      ],
+      "properties": {
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metadata"
+      ],
+      "properties": {
+        "metadata": {
+          "type": "object"
+        }
+      }
+    },
+    "parse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "records"
+      ],
+      "properties": {
+        "records": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 250,
+          "minItems": 1
+        }
+      }
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bibliography",
+        "citations"
+      ],
+      "properties": {
+        "bibliography": {
+          "type": "string"
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "journal",
+        "guide",
+        "checked",
+        "font",
+        "size",
+        "spacing",
+        "style",
+        "max_words",
+        "max_abstract",
+        "max_figures",
+        "max_tables",
+        "max_refs",
+        "required"
+      ],
+      "properties": {
+        "journal": {
+          "type": "string"
+        },
+        "guide": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "string"
+        },
+        "font": {
+          "enum": [
+            "Times New Roman",
+            "Arial",
+            "Calibri"
+          ]
+        },
+        "size": {
+          "enum": [
+            10,
+            11,
+            12
+          ]
+        },
+        "spacing": {
+          "enum": [
+            1,
+            1.5,
+            2
+          ]
+        },
+        "style": {
+          "enum": [
+            "numeric",
+            "author-year"
+          ]
+        },
+        "max_words": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "max_abstract": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "max_figures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "max_tables": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "max_refs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "required": {
+          "type": "string"
+        }
+      }
+    },
+    "library": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "record",
+          "locator",
+          "status"
+        ],
+        "properties": {
+          "record": {
+            "type": "object"
+          },
+          "locator": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unverified",
+              "metadata",
+              "abstract",
+              "fulltext"
+            ]
+          }
+        }
+      },
+      "maxItems": 250
+    }
+  }
+}

@@ -76,6 +76,8 @@ def _blocks(doc):
     yield "title", doc["title"]
     state = "草稿 · 版本 " if zh else "Draft · Version "
     yield "meta", "EndoResearch   /   " + state + str(doc["version"])
+    if doc.get("profile", {}).get("journal"):
+        yield "meta", ("拟投 · " if zh else "Target · ") + doc["profile"]["journal"]
     for section in doc["sections"]:
         yield "heading", section["heading"]
         yield "text", section["text"]
@@ -97,7 +99,7 @@ def _blocks(doc):
         if doc[key]:
             yield "heading", heading
             for i, item in enumerate(doc[key], 1):
-                yield "text", (f"[{i}] " if key == "references" else "• ") + item
+                yield "text", (f"[{i}] " if key == "references" and doc.get("profile",{}).get("style") != "author-year" else "• ") + item
 
 
 def _web(doc, blocks, dest):
@@ -154,7 +156,7 @@ def _panels(rows):
         yield [[row[0], *row[i:i+5]] for row in rows]
 
 
-def _word(blocks, dest):
+def _word(blocks, dest, profile):
     from docx import Document
     from docx.shared import Inches, Pt, RGBColor
     from docx.oxml.ns import qn
@@ -163,10 +165,11 @@ def _word(blocks, dest):
     document = Document()
     for style, color in (("Normal", INK), ("Title", INK), ("Heading 1", TEAL), ("Caption", TEAL)):
         fmt = document.styles[style]
-        fmt.font.name = "Calibri"
+        fmt.font.name = profile.get("font","Calibri")
         fmt.font.color.rgb = RGBColor.from_string(color)
         fmt.element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
-    document.styles["Normal"].font.size = Pt(11)
+    document.styles["Normal"].font.size = Pt(profile.get("size",11))
+    document.styles["Normal"].paragraph_format.line_spacing = float(profile.get("spacing",1.15))
     for kind, value in blocks:
         if kind == "table":
             for panel in _panels(value):
@@ -398,7 +401,7 @@ def export(doc, directory):
         raise ValueError("导出目录必须为空。")
     blocks = list(_blocks(doc))
     _web(doc, blocks, dest)
-    _word(blocks, dest)
+    _word(blocks, dest, doc.get("profile",{}))
     _pdf(doc, blocks, dest)
     _slides(doc, blocks, dest)
     return sorted(p.name for p in dest.iterdir())

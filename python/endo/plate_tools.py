@@ -7,6 +7,7 @@ from dataclasses import dataclass
 class Grant:
     project_id: str
     writable: bool = False
+    literature: bool = False
 
 
 def error(code, field, message, **extra):

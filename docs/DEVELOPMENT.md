@@ -213,3 +213,18 @@ python -m http.server --directory build/html 8000
 [证据服务](../python/endo/evidence.py) 从真实记录生成表格、文字、图注、摘要和受限指标。检验失败保留警告。切勿将已生成片段误认为经过同行审核。预览确认依赖文稿和证据快照摘要，历史导出按冻结的结果、图形和指标渲染。检查会提示设计或图形版本变化，不按创建时间猜测哪项独立分析应当替换旧稿。
 
 在线撰写复用 assistant.model 的单次 consent 与取消机制，scope_model 固定为 none。只发送用户已预览的提示正文，禁止隐式追加文件或调用写工具。模型返回值进入候选区，采纳后也须显式保存。集成测试应覆盖权限、重复写入、过期摘要、锁定、HTML 转义、恶意文件拒绝及打包后的五种格式导出。
+
+### 文献与投稿接口
+
+`reference_parse` 输入 encoding（csl、ris、bibtex、endnote）和 bibliography 文本，返回 records。
+`reference_format` 接受同一 encoding、records 和 citation_style（numeric、author-year），返回 bibliography 和 citations。
+二者在本地执行，均需指定项目和 expected_revision。题录字段是 CSL JSON 的子集，保留题名、作者、刊物、编号和摘要等，详见 formats.py。
+
+默认隐藏并拒绝 `reference_search` 和 `reference_verify`。在项目限定的 CLI 或 MCP 进程启动时显式指定
+`--allow-literature` 才能开放这两个只读网络工具。它与 `--allow-write` 独立。宿主必须先让用户核对外发信息，再传 consent=true。
+前者接收 database、query，返回 matches。后者接收 identifier，返回 metadata。使用固定服务地址，禁止由检索结果触发任意 URL 请求。请用模拟响应测试。
+
+`document_update` 的 changes 支持 library 和 profile，字段见 contracts/reference.schema.json。
+library 采用完整列表追加，已保存题录不能被替换或重排，允许修订作者登记的 status、locator。
+`[[ref:1]]` 绑定第一条题录。profile 约束由用户填写，保存模板来源与核对日期。
+`document_check` 检查漏引、复核状态、篇幅与必需章节，不对论断作真实性认证。导出时记录题录与版本对应关系。

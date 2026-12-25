@@ -197,6 +197,13 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
     assert all((folder / "exports" / p).is_file() for p in files["artifact_refs"])
     uploaded = b64encode((directory / "report.docx").read_bytes()).decode()
     assert "Planned n = 28" in send("document_extract", content=uploaded, expected_revision=6)["data"]["text"]
+    assert send("reference_search", expected_revision=6, database="pubmed", query="test",
+                consent=True)["error"] == "PERMISSION_DENIED"
+    assert send("reference_verify", expected_revision=6, identifier="123", consent=True)["error"] == "PERMISSION_DENIED"
+    records = send("reference_parse", expected_revision=6, encoding="csl",
+                   bibliography='[{"title":"Demo"}]')["data"]["records"]
+    assert "Demo" in send("reference_format", expected_revision=6, encoding="ris", records=records,
+                          citation_style="numeric")["data"]["bibliography"]
     assert seen == TOOLS.keys()
     assert send("experiment_update", expected_revision=6, request_id="draft",
                 design=dict(design, n=""))["warnings"]

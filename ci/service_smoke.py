@@ -64,8 +64,13 @@ def smoke(engine, library, key):
                      sources=[dict(kind="omics", run_id=saved["run_id"])])
     draft = call("document_preview", selection=selection)
     doc = call("document_create", selection=selection, digest=draft["digest"], request_id="paper")
+    records = call("reference_parse", encoding="bibtex", bibliography="@article{demo, title={Fixture}}")["records"]
+    if records[0]["title"] != "Fixture":
+        raise RuntimeError("Bibliography import failed")
+    entry = dict(status="unverified", locator="", record=records[0])
+    doc = call("document_update", **doc, changes=dict(library=[entry]), request_id="cite")
     output = call("document_export", **doc, request_id="publish")
-    for suffix in ("report.docx", "report.pdf", "report.md", "report.html", "slides.pptx", "evidence.json"):
+    for suffix in ("references.ris", "references.bib", "references.xml", "references.json", "report.docx", "report.pdf", "report.md", "report.html", "slides.pptx", "evidence.json"):
         if not any(path.endswith("/" + suffix) for path in output["files"]):
             raise RuntimeError("Incomplete report package")
 

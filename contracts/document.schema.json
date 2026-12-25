@@ -96,6 +96,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "profile": {
+          "$ref": "reference.schema.json#/$defs/profile"
+        },
+        "library": {
+          "$ref": "reference.schema.json#/$defs/library"
         }
       },
       "minProperties": 1
@@ -254,6 +260,12 @@
           "items": {
             "type": "integer"
           }
+        },
+        "profile": {
+          "$ref": "reference.schema.json#/$defs/profile"
+        },
+        "library": {
+          "$ref": "reference.schema.json#/$defs/library"
         }
       }
     },

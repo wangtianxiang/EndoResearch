@@ -24,6 +24,14 @@ if ($updated.roster.samples.Count -ne 28 -or $updated.roster.plates -ne 3 -or
     $updated.roster.samples[0].id -ne $opened.roster.samples[0].id) {
     throw 'Design revision or sample identity check failed'
 }
+$moved = @{op='plate.swap';id=$created.id;revision=3;source=0;target=12} |
+    ConvertTo-Json -Compress | & $engine $library | ConvertFrom-Json
+$reopened = @{op='open';id=$created.id} | ConvertTo-Json -Compress | & $engine $library | ConvertFrom-Json
+if ($moved.revision -ne 4 -or !$updated.layout.wells[0][0] -or
+    $reopened.layout.wells[12][0] -ne $updated.layout.wells[0][0] -or
+    $reopened.layout.wells[0][0] -ne $updated.layout.wells[12][0]) {
+    throw 'Cross-plate swap did not persist'
+}
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

@@ -1,3 +1,4 @@
+import { PlateEditor } from "./PlateEditor";
 import { DesignEditor } from "./DesignEditor";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -42,8 +43,8 @@ function App() {
             <option value="" disabled>打开项目（{store.entries.length}）</option>
             {store.entries.map(e => <option key={e.id} value={e.id}>{e.title} · {e.id.slice(0, 8)}</option>)}
           </select>
-          <button disabled={locked || !project || project.revision < 2}
-            onClick={() => project && void select({ ...fields, op: "undo", id: project.id, revision: project.revision })}>
+          <button disabled={locked || !project || !project.can_undo}
+            onClick={() => project && void select({ op: "undo", id: project.id, revision: project.revision })}>
             撤销上次保存</button>
         </div>
         {failure && <div role="alert">{failure}
@@ -69,6 +70,10 @@ function App() {
           change={design => edit({ ...fields, design })} />}
         <button className="primary" onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
       </section>}
+      {project && project.design && <div hidden={assistant || dirty || saving}>
+        <PlateEditor key={project.id} project={project} design={project.design} disabled={locked}
+          act={action => void select({ ...action, id: project.id, revision: project.revision })} />
+      </div>}
     </main>
   </>;
 }

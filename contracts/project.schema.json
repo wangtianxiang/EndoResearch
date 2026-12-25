@@ -3,7 +3,11 @@
   "type": "object",
   "required": ["op"],
   "properties": {
-    "op": { "enum": ["list", "create", "open", "save", "undo", "index_raw"] },
+    "op": { "enum": ["list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock"] },
+    "source": { "type": "integer", "minimum": 0 },
+    "target": { "type": "integer", "minimum": 0 },
+    "mode": { "enum": ["balanced", "sequential"] },
+    "reset": { "type": "boolean" },
     "design": { "$ref": "design.schema.json" },
     "title": { "type": "string", "maxLength": 100, "pattern": "\\S" },
     "id": { "type": "string", "format": "uuid" },
@@ -12,9 +16,12 @@
     "draft": { "type": "string", "maxLength": 10000 }
   },
   "allOf": [
+    { "if": { "properties": { "op": { "const": "plate.arrange" } } }, "then": { "required": ["mode"] } },
+    { "if": { "properties": { "op": { "const": "plate.lock" } } }, "then": { "required": ["source"] } },
+    { "if": { "properties": { "op": { "const": "plate.swap" } } }, "then": { "required": ["source", "target"] } },
     { "if": { "properties": { "op": { "const": "create" } } }, "then": { "required": ["title"] } },
     { "if": { "properties": { "op": { "const": "open" } } }, "then": { "required": ["id"] } },
-    { "if": { "properties": { "op": { "enum": ["save", "undo", "index_raw"] } } }, "then": { "required": ["id", "revision"] } },
+    { "if": { "properties": { "op": { "enum": ["save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock"] } } }, "then": { "required": ["id", "revision"] } },
     { "if": { "properties": { "op": { "const": "save" } } }, "then": { "required": ["name", "draft"] } }
   ]
 }

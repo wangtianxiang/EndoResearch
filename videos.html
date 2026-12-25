@@ -1,0 +1,662 @@
+
+<!DOCTYPE html>
+
+
+<html lang="zh-CN" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>视频教程 &#8212; EndoResearch 使用手册</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=5df2bdd9" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="_static/documentation_options.js?v=1ff396e6"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/translations.js?v=beaddf03"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'videos';</script>
+    <link rel="search" title="搜索" href="search.html" />
+    <link rel="next" title="从统计结果生成报告和论文" href="reports.html" />
+    <link rel="prev" title="用 Agent 描述任务" href="agent.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="zh-CN"/>
+  <meta name="docsearch:version" content="" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">跳转至主要内容</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>回到顶部</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="版本警告"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="网页导航">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">EndoResearch</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="start.html">
+    安装入门
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="agent.html">
+    Agent
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    操作录屏
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reports.html">
+    报告与论文
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="plates.html">
+    板孔设计
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="qpcr.html">
+    qPCR
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="omics.html">
+    组学分析
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="statistics.html">
+    统计与绘图
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="help.html">
+    帮助
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="亮色"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="暗色"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/wangtianxiang/EndoResearch" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="当前页面">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="start.html">
+    安装入门
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="agent.html">
+    Agent
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    操作录屏
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reports.html">
+    报告与论文
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="plates.html">
+    板孔设计
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="qpcr.html">
+    qPCR
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="omics.html">
+    组学分析
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="statistics.html">
+    统计与绘图
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="help.html">
+    帮助
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="亮色"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="暗色"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/wangtianxiang/EndoResearch" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<nav class="bd-docs-nav bd-links"
+     aria-label="章节导航">
+  <p class="bd-links__title" role="heading" aria-level="1">章节导航</p>
+  <div class="bd-toc-item navbar-nav"></div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="初始页面">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">视频教程</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="id1">
+<h1>视频教程<a class="headerlink" href="#id1" title="Link to this heading">#</a></h1>
+<p>每段都是带中文字幕的无声操作录屏。橙色圆圈指示鼠标位置。点击播放，建议全屏观看。可随时暂停，照着下方文字练习。</p>
+<p>录屏使用合成数据和本地计算服务。首次使用请先 <a class="reference internal" href="#video-projects"><span class="std std-ref">创建练习项目</span></a> 。不同版本的界面可能略有差异。v0.1.0-alpha.1 尚未包含报告与论文、组学分析入口。</p>
+<nav class="contents local" id="id2">
+<p class="topic-title">选择要练习的任务</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#agent" id="id9">Agent 生成英文论文初稿</a></p></li>
+<li><p><a class="reference internal" href="#video-agent" id="id10">Agent 离线查样本和批准操作</a></p></li>
+<li><p><a class="reference internal" href="#video-ask" id="id11">Agent 在线提问前的检查</a></p></li>
+<li><p><a class="reference internal" href="#video-projects" id="id12">新建项目与重新打开</a></p></li>
+<li><p><a class="reference internal" href="#video-plates" id="id13">读懂板孔并交换位置</a></p></li>
+<li><p><a class="reference internal" href="#qpcr" id="id14">qPCR 导入与人工复核</a></p></li>
+<li><p><a class="reference internal" href="#video-statistics" id="id15">统计检验与图形导出</a></p></li>
+<li><p><a class="reference internal" href="#video-omics" id="id16">组学表格模板、差异分析与绘图</a></p></li>
+</ul>
+</nav>
+<section id="agent">
+<span id="video-report"></span><h2><a class="toc-backref" href="#id9" role="doc-backlink">Agent 生成英文论文初稿</a><a class="headerlink" href="#agent" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="Agent 生成英文论文初稿" poster="_static/videos/report.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/report.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/report.mp4" download>下载本段 MP4</a> · 0:47</p><p>先完成下方的 <a class="reference internal" href="#video-qpcr"><span class="std std-ref">qPCR 练习</span></a> 。切换到 <span class="guilabel">Agent 模式</span> ，在问题草稿中写下你的目标。</p>
+<blockquote>
+<div><p>根据当前项目生成英文论文初稿</p>
+</div></blockquote>
+<p>点击 <span class="guilabel">根据问题准备报告或论文</span> ，确认“论文初稿”和“English”，勾选已保存的 qPCR 分析。示例选择独立 Welch t，点击 <span class="guilabel">本地生成预览</span> ，查看 Results，再确认保存初稿。
+点击 <span class="guilabel">核对证据</span> ，展开来源修订和表格，对照原分析。点击 <span class="guilabel">导出 Word、PDF 与幻灯片</span> ，按提示查找文件。</p>
+<p>录屏中保存问题后，项目修订从 1 变为 2，分析仍引用修订 1。看到版本或质控提示时，请核对原始分析和设计是否适用于当前文稿。</p>
+<p>本段使用本地草稿功能，没有向在线模型发送材料。请作者补充背景、伦理、解释和参考文献，并逐项核实结论。</p>
+</section>
+<section id="video-agent">
+<span id="id3"></span><h2><a class="toc-backref" href="#id10" role="doc-backlink">Agent 离线查样本和批准操作</a><a class="headerlink" href="#video-agent" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="Agent 离线查样本和批准操作" poster="_static/videos/agent.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/agent.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/agent.mp4" download>下载本段 MP4</a> · 0:38</p><p>没有模型账号也可以练习。切换到 <span class="guilabel">Agent 模式</span> ，输入“请查看当前项目有多少个独立样本”。在“离线模拟”下手动选择 <span class="guilabel">查看样本数</span> 并运行。对话框会显示 <strong>24 个独立样本</strong> 和对应修订号。</p>
+<p>接着在练习项目中选择 <span class="guilabel">交换孔位</span> ，将起点和终点设为 A1、B2。核对待批准提示，批准后查看“已执行”回执。点击 <span class="guilabel">在工作台打开</span> ，检查 A1 的样本编号。离线模拟由所选工具决定操作，问题文字用于记录意图。</p>
+</section>
+<section id="video-ask">
+<span id="id4"></span><h2><a class="toc-backref" href="#id11" role="doc-backlink">Agent 在线提问前的检查</a><a class="headerlink" href="#video-ask" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="Agent 在线提问前的检查" poster="_static/videos/ask.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/ask.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/ask.mp4" download>下载本段 MP4</a> · 0:19</p><p>在问题中写明要查什么、希望如何回答。例如“请查当前项目的独立样本数，说明来源。不能核实时请直接说明。”
+选择已配置的服务，核对 <span class="guilabel">允许发送的项目数据</span> 。提问涉及样本总数时，可选“本次问题与独立样本总数”。</p>
+<p>演示停在发送前。真实发送可能产生费用，请遵循机构规定，切勿输入身份信息或密钥。配置方式和回复核对见 <a class="reference internal" href="agent.html"><span class="doc">用 Agent 描述任务</span></a> 。</p>
+</section>
+<section id="video-projects">
+<span id="id5"></span><h2><a class="toc-backref" href="#id12" role="doc-backlink">新建项目与重新打开</a><a class="headerlink" href="#video-projects" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="新建项目与重新打开" poster="_static/videos/projects.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/projects.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/projects.mp4" download>下载本段 MP4</a> · 0:17</p><p>在普通模式输入项目名称，点击 <span class="guilabel">新建项目</span> 。在实验工作台填写实验名称，等右上角出现“已保存”和修订号。下次从 <span class="guilabel">打开项目</span> 选择同一项目。有设计要修改时点“继续实验”，有仪器数据时点“快捷导入”。详见 <a class="reference internal" href="start.html"><span class="doc">安装与第一个项目</span></a> 。</p>
+</section>
+<section id="video-plates">
+<span id="id6"></span><h2><a class="toc-backref" href="#id13" role="doc-backlink">读懂板孔并交换位置</a><a class="headerlink" href="#video-plates" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="读懂板孔并交换位置" poster="_static/videos/plates.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/plates.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/plates.mp4" download>下载本段 MP4</a> · 0:27</p><p>点击 <span class="guilabel">继续实验</span> ，核对分组、独立样本数、技术重复和板型，在样本清单确认 24 个样本与 2 块板。选中 A1，记下板下方的样本 ID，点 <span class="guilabel">设为交换起点</span> ，再选 B2 并确认交换。
+观察 G1-1 是否移动到 B2，点击 <span class="guilabel">撤销上次操作</span> 恢复。详见 <a class="reference internal" href="plates.html"><span class="doc">实验分组与板孔设计</span></a> 。</p>
+</section>
+<section id="qpcr">
+<span id="video-qpcr"></span><h2><a class="toc-backref" href="#id14" role="doc-backlink">qPCR 导入与人工复核</a><a class="headerlink" href="#qpcr" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="qPCR 导入与人工复核" poster="_static/videos/qpcr.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/qpcr.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/qpcr.mp4" download>下载本段 MP4</a> · 0:33</p><p>下载 <a class="reference download internal" download="" href="_downloads/960341793b3bff211821f8bc98b811d9/demo.csv"><code class="xref download docutils literal notranslate"><span class="pre">qPCR</span> <span class="pre">练习文件</span> <span class="pre">demo.csv</span></code></a> ，点击 <span class="guilabel">快捷导入</span> 选取文件。核对列映射后运行质控，查看 B02 的 Target 行。极差为 0.8，来源是第 9 行的两个复孔。</p>
+<p>练习中内参填 Ref、目标填 Target、对照填 Control。仅为核对练习计算才保留全部合成值。填写理由并确认保存分析。实际研究应按预设质控标准处理。详见 <a class="reference internal" href="qpcr.html"><span class="doc">qPCR 导入、质控与归一化</span></a> 。</p>
+</section>
+<section id="video-statistics">
+<span id="id7"></span><h2><a class="toc-backref" href="#id15" role="doc-backlink">统计检验与图形导出</a><a class="headerlink" href="#video-statistics" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="统计检验与图形导出" poster="_static/videos/statistics.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/statistics.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/statistics.mp4" download>下载本段 MP4</a> · 0:34</p><p>接续 qPCR 练习，点击 <span class="guilabel">查看分析历史</span> ，核对两组均值 1.25 和 2.50。选择独立 Welch t 后运行统计，GroupB 减 Control 的 ΔCt 差为 −1，95% 置信区间跨过零。</p>
+<p>展开 <span class="guilabel">科研图与导出</span> ，生成预览，点击 C01 对应的点追查读数。先保存图形版本，再导出图形和源数据。详见 <a class="reference internal" href="statistics.html"><span class="doc">统计分析与科研绘图</span></a> 。</p>
+</section>
+<section id="video-omics">
+<span id="id8"></span><h2><a class="toc-backref" href="#id16" role="doc-backlink">组学表格模板、差异分析与绘图</a><a class="headerlink" href="#video-omics" title="Link to this heading">#</a></h2>
+<video controls playsinline preload="none" aria-label="组学表格模板、差异分析与绘图" poster="_static/videos/omics.webp"
+       style="display:block;width:100%;aspect-ratio:1080/806;border-radius:.6rem;background:#0e2b42">
+  <source src="_static/videos/omics.mp4" type="video/mp4">
+</video>
+<p><a href="_static/videos/omics.mp4" download>下载本段 MP4</a> · 1:09</p><p>下载 <a class="reference download internal" download="" href="_downloads/9ef51ae508010bb7389692f12b705c18/omics.csv"><code class="xref download docutils literal notranslate"><span class="pre">组学练习文件</span> <span class="pre">omics.csv</span></code></a> ，点击 <span class="guilabel">组学分析</span> 。按行列号指定表头、特征编号、组别和首个数值列，依次填 1、1、2、2。预览确认 <strong>6 个特征、9 个样本</strong> ，保存模板，在同一项目复用时重新预览。</p>
+<p>选线性丰度，指定 Control、GroupB、QC、Blank。核对阈值和分组后运行分析。F01 的 FC 为 2，F02 为 0.5。展开样本质控，切换 PCA、火山图和热图，检查图形参数，再导出图表与脚本。详见 <a class="reference internal" href="omics.html"><span class="doc">代谢组与基因表达分析</span></a> 。</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="agent.html"
+       title="上一页">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">上一页</p>
+        <p class="prev-next-title">用 Agent 描述任务</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="reports.html"
+       title="下一页">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">下一页</p>
+        <p class="prev-next-title">从统计结果生成报告和论文</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> 当前页面
+  </div>
+  <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agent">Agent 生成英文论文初稿</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#video-agent">Agent 离线查样本和批准操作</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#video-ask">Agent 在线提问前的检查</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#video-projects">新建项目与重新打开</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#video-plates">读懂板孔并交换位置</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#qpcr">qPCR 导入与人工复核</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#video-statistics">统计检验与图形导出</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#video-omics">组学表格模板、差异分析与绘图</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright EndoResearch.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    由 <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3创建。
+    <br/>
+  </p>
+</div>
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  使用 <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.16.1构建.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

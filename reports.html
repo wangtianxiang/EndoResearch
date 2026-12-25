@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+
+
+<html lang="zh-CN" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>从统计结果生成报告和论文 &#8212; EndoResearch 使用手册</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/manual.css?v=5df2bdd9" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="_static/documentation_options.js?v=1ff396e6"></script>
+    <script src="_static/doctools.js?v=9bcbadda"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/translations.js?v=beaddf03"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'reports';</script>
+    <link rel="search" title="搜索" href="search.html" />
+    <link rel="next" title="实验分组与板孔设计" href="plates.html" />
+    <link rel="prev" title="视频教程" href="videos.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="zh-CN"/>
+  <meta name="docsearch:version" content="" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">跳转至主要内容</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>回到顶部</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="版本警告"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="网页导航">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">EndoResearch</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="start.html">
+    安装入门
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="agent.html">
+    Agent
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="videos.html">
+    操作录屏
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    报告与论文
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="plates.html">
+    板孔设计
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="qpcr.html">
+    qPCR
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="omics.html">
+    组学分析
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="statistics.html">
+    统计与绘图
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="help.html">
+    帮助
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="亮色"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="暗色"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/wangtianxiang/EndoResearch" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="搜索" aria-label="搜索" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">搜索</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="当前页面">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="start.html">
+    安装入门
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="agent.html">
+    Agent
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="videos.html">
+    操作录屏
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    报告与论文
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="plates.html">
+    板孔设计
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="qpcr.html">
+    qPCR
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="omics.html">
+    组学分析
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="statistics.html">
+    统计与绘图
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="help.html">
+    帮助
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="亮色"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="暗色"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/wangtianxiang/EndoResearch" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i>
+            <span class="sr-only">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+<nav class="bd-docs-nav bd-links"
+     aria-label="章节导航">
+  <p class="bd-links__title" role="heading" aria-level="1">章节导航</p>
+  <div class="bd-toc-item navbar-nav"></div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="初始页面">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">从统计结果生成报告和论文</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="id1">
+<h1>从统计结果生成报告和论文<a class="headerlink" href="#id1" title="Link to this heading">#</a></h1>
+<div class="admonition important">
+<p class="admonition-title">重要</p>
+<p>v0.1.0-alpha.1 尚未包含此功能。请在含有“报告与论文”入口的版本中练习。报告仅供作者复核，不能替代审稿或原始记录。</p>
+</div>
+<section id="id2">
+<h2>第一次练习<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<p>先完成 <a class="reference internal" href="qpcr.html"><span class="doc">qPCR 导入、质控与归一化</span></a> 的四个虚构样本示例并保存分析，或使用 <a class="reference internal" href="omics.html"><span class="doc">代谢组与基因表达分析</span></a> 的练习表。只选实验设计也能试用，但得到的是计划样本数，不能当作实测结果。
+想跟着操作，可打开 <a class="reference internal" href="videos.html"><span class="doc">视频教程</span></a> 。</p>
+<ol class="arabic simple">
+<li><p>打开同一个项目，点 <span class="guilabel">报告与论文</span> 。勾选一至四条记录，按目标、组名、修订号和编号区分同名结果。找不到刚完成的分析时点 <span class="guilabel">刷新目录</span> 。</p></li>
+<li><p>在“文档类型”选择统计报告、论文初稿或组会汇报。选择中文或英文。只有 qPCR 需要在此指定检验方法，默认仅做描述统计。两独立组示例可选 Welch t，组学直接沿用已保存结果。</p></li>
+<li><p>点 <span class="guilabel">本地生成预览</span> 。逐章查看方法和结果，展开编号的表格、图形和来源。确认后点 <span class="guilabel">确认保存初稿</span> 。预览过程中未发送数据，也未保存新文档。</p></li>
+<li><p>在 <span class="guilabel">打开文档版本</span> 中可以重开历史记录。草稿中的 S1、S2 等对应本次选择的来源。编号列表中能看到所用分析 ID、修订、文件摘要或设计摘要、指标及数值。</p></li>
+</ol>
+</section>
+<section id="agent">
+<h2>用 Agent 写英文论文<a class="headerlink" href="#agent" title="Link to this heading">#</a></h2>
+<p>切换到 <span class="guilabel">Agent 模式</span> ，在问题草稿输入以下示例。</p>
+<blockquote>
+<div><p>根据本项目保存的分析，生成英文论文初稿。突出两组的差异和不确定性，不要编造机制、伦理信息或参考文献。</p>
+</div></blockquote>
+<p>点 <span class="guilabel">根据问题准备报告或论文</span> 。本地助手识别“英文”“报告”“论文”“组会”等关键词，预选类型和语言。请自己勾选所需数据和统计方法，再预览、保存。
+离线生成使用固定结构，未记录的背景和解释会留给作者填写。复杂写作要求可在下一步交给配置好的在线服务。</p>
+<ol class="arabic simple">
+<li><p>在左侧选中 Results 或其他章节，展开 <span class="guilabel">Agent 辅助撰写当前章节</span> 。</p></li>
+<li><p>例如输入“请把本节整理为一段学术英文。保留来源编号和所有数值，区分效应量与显著性，不补充没有证据的机制。”选择 Codex 或 DeepSeek，配置方法见 <a class="reference internal" href="agent.html"><span class="doc">用 Agent 描述任务</span></a> 。</p></li>
+<li><p>检查即将发送的全文，包括写作要求、当前节、所选证据指标和参考文献。仅在机构允许且已去除敏感材料时勾选同意。超过一万字符时请缩减材料。点 <span class="guilabel">请求章节建议</span> 。可停止等待，已经发送的内容无法撤回。</p></li>
+<li><p>对照上方原文和建议稿，拒绝或点 <span class="guilabel">采用为未保存草稿</span> 。核实数字、引用、研究局限后再点 <span class="guilabel">保存新版本</span> 。每次向在线服务发送均需重新确认。</p></li>
+</ol>
+</section>
+<section id="id3">
+<h2>核对数据，保护已修改的文字<a class="headerlink" href="#id3" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>在章节末尾插入统计数值时，展开 S1 等来源并点击指标。正文出现 <code class="docutils literal notranslate"><span class="pre">[[1:samples]]</span></code> 等标记。导出时软件读取绑定版本中的值。不要手工猜测指标名称。</p></li>
+<li><p>点击 <span class="guilabel">核对证据</span> ，查看已变更的设计或图形、遗留的待补充项及修改段落中的数字。数字提示可能包含年份、编号或未改动的原值。请逐条对照，检查无法由软件判断的因果、单位、分母及引用含义。</p></li>
+<li><p>新分析不会自动替换旧分析。需要更新时另选新来源生成新稿。核对旧稿与新结果后再编辑，避免混用两个分析版本。</p></li>
+<li><p>勾选 <span class="guilabel">锁定本节</span> 并保存可防止改写。解锁时先取消勾选并单独保存。切换项目、章节或关闭窗口前请保存编辑。出现新版冲突时复制当前草稿，载入新版本后手工合并。</p></li>
+<li><p><span class="guilabel">与上一版比较</span> 显示增删的文字、锁定标记和文献。减号表示旧内容，加号表示新内容。</p></li>
+</ul>
+</section>
+<section id="word">
+<h2>继续使用已有 Word 文稿<a class="headerlink" href="#word" title="Link to this heading">#</a></h2>
+<p>在已保存的文档中展开 <span class="guilabel">参考文献与 Word 导入</span> 。选择纯正文 DOCX 副本，核对提取的文字后保存为新章节。原始 Word 文件不变。
+支持不超过 1 MiB、正文不超过 10 万字的文件。宏、嵌入对象和外部链接会阻止导入。复杂表格、格式、批注与修订记录无法原样保留。
+可手填参考文献，每行一条。不要将软件的数字提示当作文献真实性证明。</p>
+</section>
+<section id="id4">
+<h2>导出给合作者<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<p>保存后点 <span class="guilabel">导出 Word、PDF 与幻灯片</span> 。按照 <a class="reference internal" href="start.html"><span class="doc">安装与第一个项目</span></a> 的方法找到本项目的 exports 文件夹和界面提示的子目录。</p>
+<ul class="simple">
+<li><p>用 report.docx 继续编辑，用 report.pdf 阅读，用 slides.pptx 做组会汇报。</p></li>
+<li><p>report.html 和 report.md 可用于内部交流，复制时请带上同目录图片。</p></li>
+<li><p>evidence.json 保存可追溯的来源和复核提示。分享前检查是否含未发表材料、编号或其他敏感信息。</p></li>
+</ul>
+<p>单次汇总最多四个来源。组学报告仅展示按校正值排序的前十个特征；完整结果请查看原分析或其导出的 rows.csv。请保留未达阈值的结果与异常处理记录。</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="videos.html"
+       title="上一页">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">上一页</p>
+        <p class="prev-next-title">视频教程</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="plates.html"
+       title="下一页">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">下一页</p>
+        <p class="prev-next-title">实验分组与板孔设计</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> 当前页面
+  </div>
+  <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">第一次练习</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agent">用 Agent 写英文论文</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">核对数据，保护已修改的文字</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#word">继续使用已有 Word 文稿</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">导出给合作者</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright EndoResearch.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    由 <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3创建。
+    <br/>
+  </p>
+</div>
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  使用 <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.16.1构建.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

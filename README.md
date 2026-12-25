@@ -144,3 +144,11 @@ CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标�
 在「分析历史与统计」按版本打开结果。两组独立样本可选 Welch，配对 t 要求配对 ID 一一匹配。3–16 组独立、正态且同方差时可选 ANOVA 与 Dunnett 对照比较，Dunnett 使用固定种子的数值近似。效应量为组间 ΔCt 均值差，显示双侧 p 值和 95% 区间。多批次、重复测量和复杂设计请另行建模。
 
 限定工具均要求预期项目修订。只读 `qpcr_qc` 使用预览的 file、mapping。写入 `qpcr_analyze` 需请求 ID 及 [options](contracts/analysis.schema.json)，不可变分析版本在项目数据库保留源文件、哈希、映射、复核决定及结果，不修改设计修订。只读 `analysis_list` 列出版本，`analysis_get` 和 `stats_run` 接受 run_id，后者按 method 重新计算统计。
+
+## 科研图与导出
+
+展开已保存分析的「科研图与导出」。选择散点、柱叠散点或具有完整配对 ID 的连线图，设置组序、标题、点颜色、字号和尺寸。预览中的点可定位样本及原始孔或行列。横线为相对量均值，误差为 SD 或 SEM，n 小于 2 的组不画误差线。
+
+保存新图或追加版本后，可将相同版本的 SVG、PNG、PDF 和图源 CSV 一起导出至项目 exports 下的独立目录。历史图形绑定原分析版本。编辑旧版时如已有更新版本，请先载入新版。中文显示依赖系统中文字体，建议安装 Microsoft YaHei。
+
+限定工具均传 run_id 和 expected_revision。figure_list、figure_preview 只读。figure_create 和 figure_update 保存 [spec](contracts/figure.schema.json)，后者还需 figure_id 与 version。figure_export 按 figure_id 和 version 导出，返回相对路径。写操作需授权及唯一请求 ID。

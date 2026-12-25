@@ -23,6 +23,10 @@
         "data": {
           "type": "object",
           "oneOf": [
+    {"$ref": "figure.schema.json#/$defs/preview"},
+    {"$ref": "figure.schema.json#/$defs/saved"},
+    {"$ref": "figure.schema.json#/$defs/list"},
+    {"$ref": "figure.schema.json#/$defs/files"},
     {"$ref": "analysis.schema.json#/$defs/check"},
     {"$ref": "analysis.schema.json#/$defs/saved"},
     {"$ref": "analysis.schema.json#/$defs/list"},

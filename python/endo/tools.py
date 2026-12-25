@@ -15,6 +15,11 @@ class Tool:
 
 
 TOOLS = {
+    "figure_preview": Tool("figure.preview", "figure.preview", ('run_id', 'spec'), versioned=True),
+    "figure_list": Tool("figure.list", "figure.list", ('run_id',), versioned=True),
+    "figure_create": Tool("figure.create", "figure.create", ('run_id', 'spec'), write=True),
+    "figure_update": Tool("figure.update", "figure.update", ('run_id', 'spec', 'figure_id', 'version'), write=True),
+    "figure_export": Tool("figure.export", "figure.export", ('run_id', 'figure_id', 'version'), write=True),
     "qpcr_qc": Tool("qpcr.qc", "qpcr.qc", ('file', 'mapping'), versioned=True),
     "qpcr_analyze": Tool("qpcr.analyze", "qpcr.analyze", ('file', 'mapping', 'options'), write=True),
     "analysis_list": Tool("analysis.list", "analysis.list", (), versioned=True),
@@ -76,6 +81,9 @@ def view(alias, result, request):
     revision = result.get("revision", request.get("revision"))
     response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
     if alias in ('qpcr_qc', 'qpcr_analyze', 'analysis_list', 'analysis_get', 'stats_run'):
+        return dict(response, data=result)
+    if alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
+        response["artifact_refs"] = result.get("files", [])
         return dict(response, data=result)
     if alias in ("qpcr_plan", "qpcr_import"):
         if result["errors"]:

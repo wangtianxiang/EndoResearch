@@ -264,4 +264,11 @@ test("review before saving a traceable expression run and reopen statistics", as
   await expect(page.getByText(/基准 ΔCt 10/)).toBeVisible();
   await page.getByText("运行统计").click();
   await expect(page.getByText(/95% CI/)).toBeVisible({ timeout: 15000 });
+  await page.getByText("科研图与导出").click();
+  await page.getByRole("button", { name: "生成预览" }).click();
+  await page.getByLabel("定位样本 S0").click();
+  await expect(page.getByText(/来源 2:ct1/)).toBeVisible();
+  await page.getByText("保存图形版本", { exact: true }).click();
+  await page.getByText("导出图形与源数据").click();
+  await expect(page.getByText(/已导出至 exports/)).toBeVisible({ timeout: 15000 });
 });

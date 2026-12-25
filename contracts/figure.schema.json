@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "spec": {
+      "type": "object",
+      "required": [
+        "kind",
+        "error",
+        "color",
+        "title",
+        "ylabel",
+        "width",
+        "height",
+        "font",
+        "order"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "scatter",
+            "bar",
+            "paired"
+          ]
+        },
+        "error": {
+          "enum": [
+            "sd",
+            "sem"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[a-fA-F0-9]{6}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ylabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 480,
+          "maximum": 2400
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 360,
+          "maximum": 1800
+        },
+        "font": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 20
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "preview": {
+      "type": "object",
+      "required": [
+        "png",
+        "anchors"
+      ],
+      "properties": {
+        "png": {
+          "type": "string"
+        },
+        "anchors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "sample",
+              "x",
+              "y"
+            ],
+            "properties": {
+              "sample": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "saved": {
+      "type": "object",
+      "required": [
+        "figure_id",
+        "version"
+      ],
+      "properties": {
+        "figure_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "list": {
+      "type": "object",
+      "required": [
+        "figures"
+      ],
+      "properties": {
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "figure_id",
+              "version",
+              "spec"
+            ],
+            "properties": {
+              "figure_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "spec": {
+                "$ref": "#/$defs/spec"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "files": {
+      "type": "object",
+      "required": [
+        "files",
+        "filename",
+        "figure_id",
+        "version"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "filename": {
+          "type": "string"
+        },
+        "figure_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

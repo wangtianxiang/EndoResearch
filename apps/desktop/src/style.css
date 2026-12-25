@@ -101,3 +101,7 @@ code { white-space: nowrap }
 .design .check { display: flex; align-items: center; gap: 10px }
 .design .check input { width: 18px; height: 18px; flex: none }
 .qpcr { overflow-wrap: anywhere }
+.plot { position: relative }
+.plot img { display: block; width: 100% }
+.plot button { position: absolute; transform: translate(-50%, -50%); width: 16px; height: 16px; padding: 0; border-radius: 50% }
+.plot button:hover { outline: 2px solid var(--accent) }

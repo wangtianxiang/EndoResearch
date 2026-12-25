@@ -1,0 +1,29 @@
+{
+  "name": "endoresearch",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "dev:web": "vite apps/desktop --port 5173 --strictPort",
+    "build": "vite build apps/desktop",
+    "check": "tsc --noEmit && pnpm build",
+    "test:e2e": "playwright test",
+    "desktop:build": "python ci/desktop.py",
+    "desktop:smoke": "pwsh -NoProfile -NonInteractive -File ci/smoke.ps1"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.9.1",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "lucide-react": "0.563.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@tauri-apps/cli": "^2.10.0",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.1"
+  }
+}

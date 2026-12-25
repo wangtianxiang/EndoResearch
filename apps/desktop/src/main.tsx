@@ -1,0 +1,72 @@
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { useProjects } from "./projects";
+import { ArrowRight, Bot, FlaskConical, LayoutGrid, NotebookPen, ShieldCheck } from "lucide-react";
+import "./style.css";
+
+function App() {
+  const [assistant, setAssistant] = useState(false);
+  const store = useProjects();
+  const { project, fields, edit, select, busy, dirty, saving, failure } = store;
+  const { name, draft } = fields;
+  const [title, setTitle] = useState("");
+  const locked = busy || saving || dirty;
+
+  return <>
+    <header>
+      <strong><FlaskConical /> EndoResearch</strong>
+      <nav aria-label="工作模式">
+        <button aria-pressed={!assistant} onClick={() => setAssistant(false)}><LayoutGrid />普通模式</button>
+        <button aria-pressed={assistant} onClick={() => setAssistant(true)}><Bot />Agent 模式</button>
+      </nav>
+      <span><ShieldCheck /> 本地离线</span>
+    </header>
+    <main>
+      {store.desktop && <section className="library">
+        <div className="row">
+          <strong>{project?.title ?? "本地项目"}</strong>
+          <small role="status">{busy ? "正在载入…" : saving || dirty ? "尚未保存" :
+            project ? "已保存 · 修订 " + project.revision : "新建项目以保存草稿"}</small>
+        </div>
+        <div className="row">
+          <input aria-label="项目名称" placeholder="项目名称" maxLength={100}
+            value={title} onChange={e => setTitle(e.target.value)} />
+          <button className="primary" disabled={!title.trim() || busy || saving || (dirty && !failure)}
+            onClick={() => void select({ op: "create", title, ...(project && !failure ? { name: "", draft: "" } : fields) })
+              .then(() => setTitle(""))}>{dirty && failure ? "另存为新项目" : "新建项目"}</button>
+        </div>
+        <div className="row">
+          <select aria-label="打开项目" disabled={locked || (!project && !!(name || draft))} value=""
+            onChange={e => void select({ op: "open", id: e.target.value })}>
+            <option value="" disabled>打开项目（{store.entries.length}）</option>
+            {store.entries.map(e => <option key={e.id} value={e.id}>{e.title} · {e.id.slice(0, 8)}</option>)}
+          </select>
+          <button disabled={locked || !project || project.revision < 2}
+            onClick={() => project && void select({ ...fields, op: "undo", id: project.id, revision: project.revision })}>
+            撤销上次保存</button>
+        </div>
+        {failure && <div role="alert">{failure}
+          {dirty && !failure.includes("冲突") && <button onClick={store.resume}>重试保存</button>}
+        </div>}
+      </section>}
+      {assistant ? <section>
+        <Bot className="symbol" />
+        <h1>研究助手</h1>
+        <p>尚未连接模型。问题草稿不会发送。</p>
+        <label htmlFor="prompt">问题草稿</label>
+        <textarea id="prompt" disabled={busy} maxLength={10000} rows={4} value={draft} onChange={e => edit({ name, draft: e.target.value })} />
+        <small>当前实验 · {name.trim() || "未命名"}</small>
+      </section> : <section>
+        <NotebookPen className="symbol" />
+        <h1>实验工作台</h1>
+        <p>{project ? "实验名称和问题草稿自动保存在本机。" : "当前草稿尚未关联项目，关闭窗口后将清空。"}</p>
+        <label htmlFor="experiment">实验名称</label>
+        <input disabled={busy} id="experiment" placeholder="例如：代谢研究预实验" maxLength={100}
+          value={name} onChange={e => edit({ name: e.target.value, draft })} />
+        <button className="primary" onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
+      </section>}
+    </main>
+  </>;
+}
+
+createRoot(document.getElementById("root")!).render(<App />);

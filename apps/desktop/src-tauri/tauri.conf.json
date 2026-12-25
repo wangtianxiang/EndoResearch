@@ -1,0 +1,25 @@
+{
+  "productName": "EndoResearch",
+  "version": "0.1.0",
+  "identifier": "com.wangtianxiang.endoresearch",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      { "title": "Loading EndoResearch", "width": 1080, "height": 680, "minWidth": 760, "minHeight": 500 }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "resources": ["engine/endo/"],
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["SimpChinese", "English"] }
+    }
+  }
+}

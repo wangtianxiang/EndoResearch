@@ -12,6 +12,7 @@ export function FigureEditor({ id, revision, report }: { id: string; revision: n
     ylabel: "Relative expression", color: "#087f75", order: report.summary.map(g => g.group),
     width: 840, height: 520, font: 12 };
   const [spec, edit] = useState<Spec>(initial);
+  const [tick, refresh] = useState(0);
   const [items, list] = useState<Version[]>([]);
   const [selected, select] = useState<Version>();
   const [image, preview] = useState<Preview>();
@@ -22,12 +23,17 @@ export function FigureEditor({ id, revision, report }: { id: string; revision: n
   const run_id = report.run_id;
   const query = { id, revision, run_id };
   useEffect(() => {
+    const reload = () => { refresh(n => n + 1); note("图形列表已更新，请选择新版。"); };
+    window.addEventListener("endo:figures", reload);
+    return () => window.removeEventListener("endo:figures", reload);
+  }, []);
+  useEffect(() => {
     let active = true;
     call<{ figures: Version[] }>({ op: "figure.list", id, revision, run_id })
       .then(r => { if (active) list(r.figures); })
       .catch(() => { if (active) note("无法列出图形，请重新打开分析。"); });
     return () => { active = false; };
-  }, [id, revision, run_id]);
+  }, [id, revision, run_id, tick]);
 
   function change(patch: Partial<Spec>) {
     edit({ ...spec, ...patch });
@@ -60,7 +66,7 @@ export function FigureEditor({ id, revision, report }: { id: string; revision: n
   return <details><summary>科研图与导出</summary>
     <fieldset className="design" disabled={busy}>
       <legend>图形设置</legend>
-      <label>图形版本<select value={selected ? String(items.indexOf(selected)) : ""}
+      <label>图形版本<select value={selected ? String(items.findIndex(v => v.figure_id === selected.figure_id && v.version === selected.version)) : ""}
         onChange={e => {
           const saved = e.target.value ? items[Number(e.target.value)] : undefined;
           select(saved);

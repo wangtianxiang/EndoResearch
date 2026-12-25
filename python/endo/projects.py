@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from . import analysis, figures, audit, mix, plate_tools, plates, tools, qpcr, preview
+from . import assistant, analysis, figures, audit, mix, plate_tools, plates, tools, qpcr, preview
 from .design import check_shape, defaults, generate
 
 
@@ -101,7 +101,7 @@ def open_project(root, request, *, summary=False, scoped=False):
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError
     op = "open" if summary else request["op"]
-    read = op in figures.READ or op in analysis.READ or op in ("qpcr.plan", "qpcr.import", "open", "mix.calculate", "project.changes")
+    read = op in ("assistant.history", "assistant.status") or op in figures.READ or op in analysis.READ or op in ("qpcr.plan", "qpcr.import", "open", "mix.calculate", "project.changes")
     mode = "ro" if summary or (scoped and read) or op == "project.changes" else "rw"
     with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)) as db, db:
         db.execute("PRAGMA trusted_schema=OFF")
@@ -145,6 +145,8 @@ def open_project(root, request, *, summary=False, scoped=False):
         if op == "open":
             return current
         revision = current["revision"]
+        if op in ("assistant.history", "assistant.status", "assistant.note"):
+            return assistant.dispatch(db, request, revision)
         signature = None
         if op == "plate.swap" and "request_id" in request:
             signature = plate_tools.register_swap(db, request, scoped)
@@ -232,6 +234,8 @@ def open_project(root, request, *, summary=False, scoped=False):
 def handle(root, request):
     try:
         root.mkdir(parents=True, exist_ok=True)
+        if request["op"] == "assistant.tool":
+            return assistant.invoke(root, request)
         if request["op"] == "create":
             return create(root, request)
         if request["op"] == "list":

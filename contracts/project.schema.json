@@ -9,7 +9,19 @@
     "spec": {"$ref": "figure.schema.json#/$defs/spec"},
     "figure_id": {"type": "string", "format": "uuid"},
     "version": {"type": "integer", "minimum": 1},
-    "op": { "enum": ["figure.preview", "figure.list", "figure.create", "figure.update", "figure.export", "qpcr.qc", "qpcr.analyze", "analysis.list", "analysis.get", "stats.run", "qpcr.plan", "qpcr.import", "project.changes", "list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock", "mix.calculate", "mix.export"] },
+    "approved": { "type": "boolean" },
+    "payload": { "$ref": "tool.schema.json" },
+    "message_id": { "type": "string", "format": "uuid" },
+    "message": {
+      "type": "object", "additionalProperties": false,
+      "required": ["thread", "prompt", "reply", "object", "provider", "revision"],
+      "properties": {
+        "thread": { "type": "string", "format": "uuid" }, "prompt": { "type": "string" },
+        "reply": { "type": "string" }, "object": { "type": "string" },
+        "provider": { "type": "string" }, "revision": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "op": { "enum": ["assistant.history", "assistant.status", "assistant.note", "assistant.tool", "figure.preview", "figure.list", "figure.create", "figure.update", "figure.export", "qpcr.qc", "qpcr.analyze", "analysis.list", "analysis.get", "stats.run", "qpcr.plan", "qpcr.import", "project.changes", "list", "create", "open", "save", "undo", "index_raw", "plate.arrange", "plate.swap", "plate.lock", "mix.calculate", "mix.export"] },
     "file": { "$ref": "qpcr.schema.json#/$defs/file" },
     "mapping": { "$ref": "qpcr.schema.json#/$defs/mapping" },
     "after": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 },
@@ -28,6 +40,10 @@
     "draft": { "type": "string", "maxLength": 10000 }
   },
   "allOf": [
+    { "if": { "properties": { "op": { "const": "assistant.history" } } }, "then": { "required": ["id"] } },
+    { "if": { "properties": { "op": { "const": "assistant.status" } } }, "then": { "required": ["id", "message_id"] } },
+    { "if": { "properties": { "op": { "const": "assistant.note" } } }, "then": { "required": ["id", "message_id", "message"] } },
+    { "if": { "properties": { "op": { "const": "assistant.tool" } } }, "then": { "required": ["id", "payload", "approved"] } },
     {"if": {"properties": {"op": {"const": "figure.preview"}}}, "then": {"required": ["id", "revision", "run_id", "spec"]}},
     {"if": {"properties": {"op": {"const": "figure.list"}}}, "then": {"required": ["id", "revision", "run_id"]}},
     {"if": {"properties": {"op": {"const": "figure.create"}}}, "then": {"required": ["id", "revision", "run_id", "spec", "request_id"]}},

@@ -83,7 +83,7 @@ def test_ris_variants_and_endnote_inline_style():
     ("csl", '{"title":"Study","issued":{"date-parts":[[2023,2,29]]}}'),
     ("csl", '{"title":"Study","author":[{}]}'),
     ("csl", '{"type":"article"}'),
-    ("csl", "x" * 1048577),
+    pytest.param("csl", "x" * 1048577, id="oversize-csl"),
     ("unknown", "{}"),
 ])
 def test_invalid_or_active_input(kind, value):

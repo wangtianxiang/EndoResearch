@@ -1,15 +1,17 @@
+import type { Layout, PlateAction } from "./PlateEditor";
 import type { Design, Roster } from "./DesignEditor";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 
 type Fields = { name: string; draft: string; design?: Design };
 type Entry = { id: string; title: string };
-type Project = Entry & Fields & { revision: number; experiment_id: string; design: Design; roster: Roster };
+type Project = Entry & Fields & { revision: number; experiment_id: string; design: Design; roster: Roster; layout: Layout | null; can_undo: boolean };
 type Request =
+  | ((PlateAction | { op: "undo" }) & { id: string; revision: number })
   | { op: "list" }
   | { op: "open"; id: string }
   | ({ op: "create"; title: string } & Fields)
-  | ({ op: "save" | "undo"; id: string; revision: number } & Fields);
+  | ({ op: "save"; id: string; revision: number } & Fields);
 
 async function call<T>(payload: Request): Promise<T> {
   const result = JSON.parse(await invoke<string>("project", { request: JSON.stringify(payload) }));

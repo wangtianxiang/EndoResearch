@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from . import plates
 from .design import check_shape, defaults, generate
 
 
@@ -35,6 +36,12 @@ def safe(path):
     return path
 
 
+def history_state(db, revision):
+    state = db.execute("SELECT layout, parent FROM plate_history WHERE revision=?",
+                       (revision,)).fetchone()
+    return state or (None, revision - 1 if revision > 1 else None)
+
+
 def snapshot(db, key, revision=None):
     row = db.execute(
         "SELECT revision, name, draft, design FROM history WHERE revision=coalesce(?,"
@@ -44,7 +51,10 @@ def snapshot(db, key, revision=None):
     if not row or not info or info[0] != key or not valid_id(info[2]):
         raise ValueError
     design = defaults(info[2]) if row[3] is None else check_shape(json.loads(row[3]))
-    return dict(design=design, roster=generate(info[2], design),
+    roster = generate(info[2], design)
+    saved, parent = history_state(db, row[0])
+    layout = plates.restore(design, roster, json.loads(saved) if saved else None)
+    return dict(design=design, roster=roster, layout=layout, can_undo=parent is not None,
                 id=key, title=text(info[1], 100), experiment_id=info[2],
                 revision=row[0], name=text(row[1], 100), draft=text(row[2], 10000))
 
@@ -64,7 +74,8 @@ def create(root, request):
                 CREATE TABLE project(id TEXT PRIMARY KEY, title TEXT, experiment_id TEXT);
                 CREATE TABLE history(revision INTEGER PRIMARY KEY, name TEXT, draft TEXT, design TEXT);
                 CREATE TABLE raw_files(filename TEXT PRIMARY KEY, sha256 TEXT);
-                PRAGMA user_version=3;
+                CREATE TABLE plate_history(revision INTEGER PRIMARY KEY, layout TEXT, parent INTEGER);
+                PRAGMA user_version=4;
             """)
             db.execute("INSERT INTO project VALUES(?,?,?)", (key, title, str(uuid4())))
             design = json.dumps(check_shape(request["design"])) if "design" in request else None
@@ -92,14 +103,14 @@ def open_project(root, request, *, summary=False):
     with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)) as db, db:
         db.execute("PRAGMA trusted_schema=OFF")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (1, 2, 3):
+        if version not in (1, 2, 3, 4):
             raise ValueError
         if summary:
             row = db.execute("SELECT title FROM project WHERE id=?", (key,)).fetchone()
             if not row:
                 raise ValueError
             return dict(id=key, title=text(row[0], 100))
-        if version < 3:
+        if version < 4:
             if db.execute("SELECT id FROM project").fetchone() != (key,):
                 raise ValueError
             backup = folder / f"backup-v{version}-{uuid4()}.sqlite"
@@ -110,7 +121,9 @@ def open_project(root, request, *, summary=False):
                 db.execute("CREATE TABLE raw_files(filename TEXT PRIMARY KEY, sha256 TEXT)")
             if "design" not in {column[1] for column in db.execute("PRAGMA table_info(history)")}:
                 db.execute("ALTER TABLE history ADD COLUMN design TEXT")
-            db.execute("PRAGMA user_version=3")
+            db.execute("CREATE TABLE IF NOT EXISTS plate_history("
+                       "revision INTEGER PRIMARY KEY, layout TEXT, parent INTEGER)")
+            db.execute("PRAGMA user_version=4")
             snapshot(db, key)
             db.commit()
         op = request["op"]
@@ -121,8 +134,14 @@ def open_project(root, request, *, summary=False):
         revision = current["revision"]
         if type(request["revision"]) is not int or request["revision"] != revision:
             raise Conflict(current)
-        if op == "undo" and revision > 1:
-            data = snapshot(db, key, revision - 1)
+        saved, previous = history_state(db, revision)
+        parent = revision
+        if op == "undo" and previous is not None:
+            data = snapshot(db, key, previous)
+            saved, parent = history_state(db, previous)
+        elif op in ("plate.arrange", "plate.lock", "plate.swap"):
+            data = current
+            saved = json.dumps(plates.change(current, request))
         elif op == "save":
             data = request
         elif op == "index_raw":
@@ -148,6 +167,7 @@ def open_project(root, request, *, summary=False):
         db.execute("INSERT INTO history VALUES(?,?,?,?)",
                    (revision + 1, text(data["name"], 100), text(data["draft"], 10000),
                     json.dumps(design)))
+        db.execute("INSERT INTO plate_history VALUES(?,?,?)", (revision + 1, saved, parent))
         return snapshot(db, key)
 
 

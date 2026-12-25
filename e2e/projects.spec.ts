@@ -391,11 +391,13 @@ test("conversation consent is single-use and navigation waits for cancellation",
   });
   await consent.check();
   await send.click();
+  await expect(page.getByText("Codex · 请求进行中")).toBeVisible();
   await expect(page.getByText("普通模式")).toBeDisabled();
   await expect(page.getByText("在工作台打开")).toBeDisabled();
   await expect(page.getByLabel("打开项目")).toBeDisabled();
   await expect(page.getByLabel("问题草稿")).toBeDisabled();
   await page.getByText("停止请求").click();
+  await expect(page.getByText("Codex · 当前无请求")).toBeVisible();
   await expect(page.getByText("普通模式")).toBeEnabled();
   await expect(send).toBeDisabled();
   await expect(page.locator(".conversation article")).toHaveCount(1);

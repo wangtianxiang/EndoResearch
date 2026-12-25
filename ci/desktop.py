@@ -31,6 +31,9 @@ def build() -> None:
     subprocess.run(
         [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir",
          "--name", "endo", "--paths", "python", "--distpath", str(engine),
+         "--hidden-import", "matplotlib.backends.backend_svg",
+         "--hidden-import", "matplotlib.backends.backend_pdf",
+         "--collect-submodules", "fontTools.ttLib.tables",
          "--workpath", "out/build", "--specpath", "out",
          "python/endo/cli.py"],
         cwd=ROOT,

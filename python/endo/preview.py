@@ -62,6 +62,7 @@ def parse(file):
 
 
 ALIASES = {
+    "pair": ("pair", "pair_id"), "batch": ("batch", "batch_id"), "role": ("role", "角色"),
     "sample": ("sample", "sample name", "样本"), "gene": ("gene", "target", "基因"),
     "plate": ("plate", "板号"), "well": ("well", "孔位"), "group": ("group", "组别"),
     "ct": ("ct", "cq", "ct1"), "ct2": ("ct2",),
@@ -124,5 +125,6 @@ def read(file, mapping, size):
                 flags.append("Ct 无效")
             result["rows"].append(dict(line=line, column=mapping[key], plate=plate, well=well,
                                        sample=field("sample"), group=field("group"), gene=field("gene"),
-                                       ct=value, issues=flags))
+                                       pair=field("pair"), batch=field("batch"),
+                                       role=field("role").lower() or "sample", ct=value, issues=flags))
     return result

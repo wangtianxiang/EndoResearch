@@ -134,3 +134,13 @@ CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标�
 预览按板号和规范化孔位检查重复，保留未扩增和缺失记录。未提供孔位时无法判断重复孔。相同文件在当前项目窗口内再次选择会按 SHA-256 提醒。此步骤只预览，不写入数据集、不覆盖原文件，也不执行正式质控或表达量分析。
 
 限定项目接口通过 `experiment_update` 保存 `design.qpcr`。只读工具 `qpcr_plan` 和 `qpcr_import` 均要求 `expected_revision`，分别对应本地 `qpcr.plan` 和 `qpcr.import`。前者按从 1 开始的 `plate` 返回本板孔位、配方及全局余额。后者接受 `file`（`format` 为 csv 或 xlsx，`content` 为 Base64 文件内容）与 `mapping`（字段到表头的映射，空对象自动识别）。详见[字段契约](contracts/qpcr.schema.json)。
+
+## 复核与表达量分析
+
+导入时映射组别和独立样本 ID。可映射 pair、batch 和 role（sample、ntc、calibrator），未映射角色时按样本处理。点击「运行质控」按板、样本、基因、角色检查复孔。极差超过 0.50 标记。未扩增及缺失不补零，熔解曲线未评估。核对每个标记，按表中行号和来源列排除记录（例如 `3:ct1,5:ct2`），记录理由后确认。使用跨板数据须先核对校准与可比性。
+
+仅在目标和内参扩增效率相近且接近倍增时使用。每个独立样本的目标和内参有效技术复孔各自取均值后相减得到 ΔCt，再减去对照组平均 ΔCt，得到 ΔΔCt。相对量为 2 的负 ΔΔCt 次方。分组展示相对量的算术均值、样本 SD 及 SEM，n 小于 2 时不提供误差。缺少有效目标或内参的样本单列。
+
+在「分析历史与统计」按版本打开结果。两组独立样本可选 Welch，配对 t 要求配对 ID 一一匹配。3–16 组独立、正态且同方差时可选 ANOVA 与 Dunnett 对照比较，Dunnett 使用固定种子的数值近似。效应量为组间 ΔCt 均值差，显示双侧 p 值和 95% 区间。多批次、重复测量和复杂设计请另行建模。
+
+限定工具均要求预期项目修订。只读 `qpcr_qc` 使用预览的 file、mapping。写入 `qpcr_analyze` 需请求 ID 及 [options](contracts/analysis.schema.json)，不可变分析版本在项目数据库保留源文件、哈希、映射、复核决定及结果，不修改设计修订。只读 `analysis_list` 列出版本，`analysis_get` 和 `stats_run` 接受 run_id，后者按 method 重新计算统计。

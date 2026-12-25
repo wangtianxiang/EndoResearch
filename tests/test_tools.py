@@ -98,6 +98,18 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
     assert [e["op"] for e in events["data"]["events"]] == ["mix.export", "index_raw"]
     assert events["data"]["events"][0]["artifact"] == export["artifact_refs"][0]
     assert send("project_changes", after=events["data"]["cursor"])["data"]["events"] == []
+    from base64 import b64encode
+    from test_analysis import CSV, OPTIONS
+    data = dict(file=dict(format="csv", content=b64encode(CSV.encode()).decode()), mapping={}, expected_revision=6)
+    qc = send("qpcr_qc", **data)["data"]
+    opts = dict(OPTIONS, sha256=qc["sha256"])
+    assert send("qpcr_analyze", **data, options=dict(opts, reviewed=False), request_id="no")["error"] == "QC_REQUIRED"
+    saved = send("qpcr_analyze", **data, options=opts, request_id="yes")
+    assert send("qpcr_analyze", **data, options=opts, request_id="yes") == saved
+    run_id = saved["data"]["run_id"]
+    assert [r["run_id"] for r in send("analysis_list", expected_revision=6)["data"]["runs"]] == [run_id]
+    assert send("analysis_get", expected_revision=6, run_id=run_id)["data"]["baseline"] == 10
+    assert send("stats_run", expected_revision=6, run_id=run_id, method="welch")["data"]["comparisons"]
     assert seen == TOOLS.keys()
     assert send("experiment_update", expected_revision=6, request_id="draft",
                 design=dict(design, n=""))["warnings"]

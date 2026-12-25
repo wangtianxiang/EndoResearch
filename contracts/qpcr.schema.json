@@ -10,7 +10,7 @@
     },
     "mapping": {
       "type": "object", "additionalProperties": { "type": "string" },
-      "propertyNames": { "enum": ["sample", "gene", "ct", "ct2", "plate", "well", "group"] }
+      "propertyNames": { "enum": ["sample", "gene", "ct", "ct2", "plate", "well", "group", "batch", "pair", "role"] }
     },
     "index": { "type": "integer", "minimum": 1 },
     "strings": { "type": "array", "items": { "type": "string" } },
@@ -63,8 +63,9 @@
         "rows": {
           "type": "array", "items": {
             "type": "object", "additionalProperties": false,
-            "required": ["line", "column", "plate", "well", "sample", "group", "gene", "ct", "issues"],
+            "required": ["line", "column", "plate", "well", "sample", "group", "gene", "ct", "issues", "batch", "pair", "role"],
             "properties": {
+              "pair": { "type": "string" }, "batch": { "type": "string" }, "role": { "type": "string" },
               "line": { "$ref": "#/$defs/index" }, "column": { "type": "string" },
               "plate": { "type": "string" }, "well": { "type": "string" },
               "sample": { "type": "string" }, "group": { "type": "string" },

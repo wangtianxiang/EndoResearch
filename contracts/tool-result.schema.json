@@ -23,6 +23,11 @@
         "data": {
           "type": "object",
           "oneOf": [
+    {"$ref": "analysis.schema.json#/$defs/check"},
+    {"$ref": "analysis.schema.json#/$defs/saved"},
+    {"$ref": "analysis.schema.json#/$defs/list"},
+    {"$ref": "analysis.schema.json#/$defs/report"},
+    {"$ref": "analysis.schema.json#/$defs/statistics"},
             { "$ref": "qpcr.schema.json#/$defs/plan" },
             { "$ref": "qpcr.schema.json#/$defs/preview" },
             { "$ref": "#/$defs/summary" },

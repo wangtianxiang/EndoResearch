@@ -236,3 +236,32 @@ test("PCR design, balance, reload and read-only import preview", async ({ page }
   await expect(panel.getByText(/已预览过相同文件/)).toBeVisible();
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(760);
 });
+
+test("review before saving a traceable expression run and reopen statistics", async ({ page }) => {
+  await page.getByLabel("项目名称").fill("统计");
+  await page.getByText("新建项目", { exact: true }).click();
+  await page.getByText("qPCR 实验设计与排板").click();
+  await page.getByText("CSV / XLSX 导入预览").click();
+  const rows = ["sample,group,gene,ct1,ct2"];
+  for (const [i, ct] of [24, 26, 23, 25].entries()) {
+    const identity = "S" + i + "," + (i < 2 ? "V" : "L");
+    rows.push(identity + ",36B4,15,15", identity + ",T," + ct + "," + ct);
+  }
+  await page.getByLabel("选择检测文件").setInputFiles({
+    name: "test.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")),
+  });
+  await page.getByRole("button", { name: "运行质控" }).click();
+  await expect(page.getByText("确认并保存分析")).toBeDisabled();
+  await page.getByLabel("分析目标").fill("T");
+  await page.getByLabel("对照组名").fill("V");
+  await page.getByLabel("保留或排除理由").fill("核验通过");
+  await page.getByLabel(/已复核全部/).check();
+  await page.getByText("确认并保存分析").click();
+  await expect(page.getByText(/已保存分析/)).toBeVisible();
+  await page.reload();
+  await page.getByText("qPCR 实验设计与排板").click();
+  await page.getByText("分析历史与统计").click();
+  await expect(page.getByText(/基准 ΔCt 10/)).toBeVisible();
+  await page.getByText("运行统计").click();
+  await expect(page.getByText(/95% CI/)).toBeVisible({ timeout: 15000 });
+});

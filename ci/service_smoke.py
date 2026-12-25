@@ -26,6 +26,12 @@ def smoke(engine, library, key):
     stats = call("stats_run", **run, method="welch")
     if stats["comparisons"][0]["effect"] != -1:
         raise RuntimeError("Expression statistics failed")
+    spec = dict(kind="bar", order=["0", "1"], title="表达量", ylabel="Expression",
+                error="sem", color="#008877", width=800, height=480, font=11)
+    version = call("figure_create", **run, spec=spec, request_id="chart")
+    exported = call("figure_export", **run, **version, request_id="export-chart")
+    if len(exported["files"]) != 4:
+        raise RuntimeError("Figure export failed")
 
 
 if __name__ == "__main__":

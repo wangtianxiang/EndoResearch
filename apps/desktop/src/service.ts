@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-const writes = new Set(["qpcr.analyze", "save", "undo", "plate.swap", "plate.lock", "plate.arrange", "mix.export"]);
+const writes = new Set(["figure.create", "figure.update", "figure.export", "qpcr.analyze", "save", "undo", "plate.swap", "plate.lock", "plate.arrange", "mix.export"]);
 
 export class ServiceError extends Error {
   constructor(code: string, readonly revision?: number, readonly detail?: string) {

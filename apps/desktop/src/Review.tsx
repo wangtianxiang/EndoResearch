@@ -1,3 +1,4 @@
+import { FigureEditor } from "./FigureEditor";
 import { useEffect, useState } from "react";
 import { call, ServiceError } from "./service";
 
@@ -7,6 +8,7 @@ type QC = { sha256: string; checks: { sample: string; plate: string; gene: strin
   flags: string[]; sources: string[]; spread: string | null }[] };
 type Run = { run_id: string; source_revision: number; target: string };
 export type Report = {
+  rows: { line: number; column: string; plate: string; well: string; gene: string }[];
   run_id: string; qc: QC; source_revision: number; baseline: number; incomplete: string[]; skipped: string[];
   options: { target: string; control: string; reference: string; reason: string; exclude: string[] };
   points: { sample: string; group: string; delta: number; ddct: number; expression: number; sources: string[] }[];
@@ -100,6 +102,7 @@ function Results({ report, id, revision }: Project & { report: Report }) {
       <button disabled={busy} onClick={() => void compute()}>运行统计</button></div>
     {error && <p role="alert">{error}</p>}
     {stats?.anova_p != null && <p>ANOVA p = {stats.anova_p}，对照比较使用 Dunnett 校正。</p>}
+    <FigureEditor id={id} revision={revision} report={report} />
     {stats?.comparisons.map(c => <p key={c.group}>{c.group} − {options.control} · ΔCt 差 {c.effect}
       ，95% CI [{c.low}, {c.high}]，p = {c.p}</p>)}
   </>;

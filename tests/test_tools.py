@@ -110,6 +110,22 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
     assert [r["run_id"] for r in send("analysis_list", expected_revision=6)["data"]["runs"]] == [run_id]
     assert send("analysis_get", expected_revision=6, run_id=run_id)["data"]["baseline"] == 10
     assert send("stats_run", expected_revision=6, run_id=run_id, method="welch")["data"]["comparisons"]
+    plot_query = dict(expected_revision=6, run_id=run_id)
+    spec = dict(kind="scatter", order=["L", "V"], title="T", ylabel="Expression", color="#008888",
+                error="sd", width=720, height=480, font=11)
+    image = send("figure_preview", **plot_query, spec=spec)["data"]
+    assert image["png"].startswith("iVBOR") and len(image["anchors"]) == 4
+    assert send("figure_preview", **plot_query, spec=dict(spec, kind="paired"))["error"] == "INVALID_REQUEST"
+    v1 = send("figure_create", **plot_query, spec=spec, request_id="chart")["data"]
+    v2 = send("figure_update", **plot_query, **v1, spec=dict(spec, error="sem"), request_id="sem")["data"]
+    assert send("figure_update", **plot_query, **v1, spec=spec, request_id="late-plot")["error"] == "STALE_FIGURE"
+    assert [r["spec"]["error"] for r in send("figure_list", **plot_query)["data"]["figures"]] == ["sem", "sd"]
+    out = send("figure_export", **plot_query, **v2, request_id="render")
+    assert send("figure_export", **plot_query, **v2, request_id="render") == out
+    files = [folder / "exports" / f for f in out["artifact_refs"]]
+    assert all(p.stat().st_size for p in files) and len(files) == 4
+    assert files[2].read_bytes().startswith(b"%PDF")
+    assert run_id in files[3].read_text(encoding="utf-8-sig")
     assert seen == TOOLS.keys()
     assert send("experiment_update", expected_revision=6, request_id="draft",
                 design=dict(design, n=""))["warnings"]

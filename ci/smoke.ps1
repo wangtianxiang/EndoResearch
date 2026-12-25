@@ -82,19 +82,26 @@ python "$root/ci/service_smoke.py" $engine $library $created.id
 if ($LASTEXITCODE -ne 0) { throw "Bundled service smoke failed" }
 python "$root/ci/mcp_smoke.py" $engine
 if ($LASTEXITCODE -ne 0) { throw "MCP stdio smoke failed" }
-$app = Start-Process -FilePath $exe -PassThru
-try {
-    $deadline = [DateTime]::UtcNow.AddSeconds(60)
-    do {
-        Start-Sleep -Milliseconds 250
-        $app.Refresh()
-        if ($app.HasExited) { throw 'Application exited before rendering' }
-        if ([DateTime]::UtcNow -gt $deadline) { throw 'Frontend timed out' }
-    } until ($app.MainWindowTitle -ceq 'EndoResearch' -and $app.MainWindowHandle -ne 0)
-    if (!$app.CloseMainWindow()) { throw 'Failed to request shutdown' }
-    if (!$app.WaitForExit(15000)) { throw 'Shutdown timed out' }
-    if ($app.ExitCode -ne 0) { throw "Exit code $($app.ExitCode)" }
-    Write-Output 'Frontend ready and shutdown verified'
-} finally {
-    if (!$app.HasExited) { $app.Kill() }
+function Test-DesktopWindow([string]$Binary) {
+    $app = Start-Process -FilePath $Binary -PassThru
+    try {
+        $deadline = [DateTime]::UtcNow.AddSeconds(60)
+        do {
+            Start-Sleep -Milliseconds 250
+            $app.Refresh()
+            if ($app.HasExited) { throw 'Application exited before rendering' }
+            if ([DateTime]::UtcNow -gt $deadline) { throw 'Frontend timed out' }
+        } until ($app.MainWindowTitle -ceq 'EndoResearch' -and $app.MainWindowHandle -ne 0)
+        if (!$app.CloseMainWindow()) { throw 'Failed to request shutdown' }
+        if (!$app.WaitForExit(15000)) { throw 'Shutdown timed out' }
+        if ($app.ExitCode -ne 0) { throw "Exit code $($app.ExitCode)" }
+        Write-Output 'Frontend ready and shutdown verified'
+    } finally {
+        if (!$app.HasExited) { $app.Kill() }
+    }
+}
+
+Test-DesktopWindow $exe
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    & "$PSScriptRoot/install_check.ps1" -Installer $files[0].FullName -BuiltEngine $engine
 }

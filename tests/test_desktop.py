@@ -16,3 +16,20 @@ def test_invalid_outputs(tmp_path, sizes):
         (tmp_path / f"{i}-setup.exe").write_bytes(bytes(size))
     with pytest.raises(RuntimeError):
         installer(tmp_path)
+
+
+def test_installed_engine_inventory(tmp_path):
+    from ci.installed import compare_files
+    built, installed = tmp_path / "built", tmp_path / "installed"
+    for directory in (built, installed):
+        directory.mkdir()
+        (directory / "endo.exe").write_bytes(b"MZ")
+    compare_files(built, installed)
+    (installed / "endo.exe").write_bytes(b"Different")
+    with pytest.raises(RuntimeError):
+        compare_files(built, installed)
+    (installed / "endo.exe").write_bytes(b"MZ")
+    for directory in (built, installed):
+        (directory / "example.sqlite").touch()
+    with pytest.raises(RuntimeError):
+        compare_files(built, installed)

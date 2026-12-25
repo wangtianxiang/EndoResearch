@@ -1,11 +1,14 @@
 """Versioned local projects. Only the host chooses the library directory."""
 import hashlib
+import json
 import shutil
 import sqlite3
 import tempfile
 from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
+
+from .design import check_shape, defaults, generate
 
 
 class Conflict(Exception):
@@ -34,13 +37,15 @@ def safe(path):
 
 def snapshot(db, key, revision=None):
     row = db.execute(
-        "SELECT revision, name, draft FROM history WHERE revision=coalesce(?,"
+        "SELECT revision, name, draft, design FROM history WHERE revision=coalesce(?,"
         "(SELECT max(revision) FROM history))", (revision,)
     ).fetchone()
     info = db.execute("SELECT id, title, experiment_id FROM project").fetchone()
     if not row or not info or info[0] != key or not valid_id(info[2]):
         raise ValueError
-    return dict(id=key, title=text(info[1], 100), experiment_id=info[2],
+    design = defaults(info[2]) if row[3] is None else check_shape(json.loads(row[3]))
+    return dict(design=design, roster=generate(info[2], design),
+                id=key, title=text(info[1], 100), experiment_id=info[2],
                 revision=row[0], name=text(row[1], 100), draft=text(row[2], 10000))
 
 
@@ -57,13 +62,14 @@ def create(root, request):
             db.executescript("""
                 PRAGMA journal_mode=WAL;
                 CREATE TABLE project(id TEXT PRIMARY KEY, title TEXT, experiment_id TEXT);
-                CREATE TABLE history(revision INTEGER PRIMARY KEY, name TEXT, draft TEXT);
+                CREATE TABLE history(revision INTEGER PRIMARY KEY, name TEXT, draft TEXT, design TEXT);
                 CREATE TABLE raw_files(filename TEXT PRIMARY KEY, sha256 TEXT);
-                PRAGMA user_version=2;
+                PRAGMA user_version=3;
             """)
             db.execute("INSERT INTO project VALUES(?,?,?)", (key, title, str(uuid4())))
-            db.execute("INSERT INTO history VALUES(1,?,?)",
-                       (text(request.get("name", ""), 100), text(request.get("draft", ""), 10000)))
+            design = json.dumps(check_shape(request["design"])) if "design" in request else None
+            db.execute("INSERT INTO history VALUES(1,?,?,?)",
+                       (text(request.get("name", ""), 100), text(request.get("draft", ""), 10000), design))
             result = snapshot(db, key)
         folder.rename(root / key)
         return result
@@ -72,7 +78,7 @@ def create(root, request):
         raise
 
 
-def open_project(root, request):
+def open_project(root, request, *, summary=False):
     key = request["id"]
     if not valid_id(key):
         raise ValueError
@@ -82,19 +88,30 @@ def open_project(root, request):
         safe(folder / (path.name + suffix))
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError
-    with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)) as db, db:
+    mode = "ro" if summary else "rw"
+    with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)) as db, db:
         db.execute("PRAGMA trusted_schema=OFF")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (1, 2):
+        if version not in (1, 2, 3):
             raise ValueError
-        if version == 1:
-            snapshot(db, key)
-            backup = folder / f"backup-v1-{uuid4()}.sqlite"
+        if summary:
+            row = db.execute("SELECT title FROM project WHERE id=?", (key,)).fetchone()
+            if not row:
+                raise ValueError
+            return dict(id=key, title=text(row[0], 100))
+        if version < 3:
+            if db.execute("SELECT id FROM project").fetchone() != (key,):
+                raise ValueError
+            backup = folder / f"backup-v{version}-{uuid4()}.sqlite"
             with closing(sqlite3.connect(backup)) as dest:
                 db.backup(dest)
             db.execute("BEGIN IMMEDIATE")
-            db.execute("CREATE TABLE raw_files(filename TEXT PRIMARY KEY, sha256 TEXT)")
-            db.execute("PRAGMA user_version=2")
+            if version == 1:
+                db.execute("CREATE TABLE raw_files(filename TEXT PRIMARY KEY, sha256 TEXT)")
+            if "design" not in {column[1] for column in db.execute("PRAGMA table_info(history)")}:
+                db.execute("ALTER TABLE history ADD COLUMN design TEXT")
+            db.execute("PRAGMA user_version=3")
+            snapshot(db, key)
             db.commit()
         op = request["op"]
         db.execute("BEGIN" if op == "open" else "BEGIN IMMEDIATE")
@@ -127,8 +144,10 @@ def open_project(root, request):
             return {"hashes": hashes}
         else:
             raise ValueError
-        db.execute("INSERT INTO history VALUES(?,?,?)",
-                   (revision + 1, text(data["name"], 100), text(data["draft"], 10000)))
+        design = check_shape(data.get("design", current["design"]))
+        db.execute("INSERT INTO history VALUES(?,?,?,?)",
+                   (revision + 1, text(data["name"], 100), text(data["draft"], 10000),
+                    json.dumps(design)))
         return snapshot(db, key)
 
 
@@ -143,8 +162,7 @@ def handle(root, request):
                 try:
                     if not valid_id(folder.name):
                         continue
-                    item = open_project(root, {"op": "open", "id": folder.name})
-                    projects.append({"id": folder.name, "title": item["title"]})
+                    projects.append(open_project(root, {"id": folder.name}, summary=True))
                 except (ValueError, sqlite3.Error, OSError, TypeError):
                     projects.append({"id": folder.name, "title": "无法读取的项目"})
             return {"projects": projects}

@@ -1,9 +1,10 @@
+import type { Design, Roster } from "./DesignEditor";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 
-type Fields = { name: string; draft: string };
+type Fields = { name: string; draft: string; design?: Design };
 type Entry = { id: string; title: string };
-type Project = Entry & Fields & { revision: number; experiment_id: string };
+type Project = Entry & Fields & { revision: number; experiment_id: string; design: Design; roster: Roster };
 type Request =
   | { op: "list" }
   | { op: "open"; id: string }
@@ -20,6 +21,11 @@ const lastKey = "endo.last";
 const pendingKey = (id: string) => "endo.pending." + id;
 const empty: Fields = { name: "", draft: "" };
 
+function changed(project: Project, fields: Fields) {
+  return project.name !== fields.name || project.draft !== fields.draft ||
+    JSON.stringify(project.design) !== JSON.stringify(fields.design);
+}
+
 export function useProjects() {
   const desktop = isTauri();
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -30,7 +36,7 @@ export function useProjects() {
   const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
   const latest = useRef(empty);
-  const dirty = !!project && (project.name !== fields.name || project.draft !== fields.draft);
+  const dirty = !!project && changed(project, fields);
 
   function edit(next: Fields) {
     latest.current = next;
@@ -52,7 +58,7 @@ export function useProjects() {
       const pending = localStorage.getItem(pendingKey(item.id));
       const restored = pending && JSON.parse(pending);
       const { name, draft } = restored || item;
-      const next = { name, draft };
+      const next = { name, draft, design: restored?.design ?? item.design };
       if (typeof next.name !== "string" || typeof next.draft !== "string") throw new Error();
       localStorage.setItem(lastKey, item.id);
       if (request.op === "create" && project && dirty) {
@@ -63,7 +69,7 @@ export function useProjects() {
       latest.current = next;
       setFields(next);
       if (restored && restored.revision !== item.revision &&
-          (next.name !== item.name || next.draft !== item.draft)) {
+          changed(item, next)) {
         setFailure("恢复的草稿与磁盘版本冲突，请另存为新项目。");
       }
     } catch {

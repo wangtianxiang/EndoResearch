@@ -166,6 +166,7 @@ export function useProjects() {
         const changes = await call<Changes>({ op: "project.changes", id, after: cursor.current.after });
         if (stale()) return;
         cursor.current.after = changes.cursor;
+        if (changes.events.some(e => e.op.startsWith("omics."))) window.dispatchEvent(new Event("endo:omics"));
         if (changes.events.some(e => e.op === "figure.update" || e.op === "figure.create")) {
           window.dispatchEvent(new Event("endo:figures"));
         }

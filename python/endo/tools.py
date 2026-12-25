@@ -15,6 +15,13 @@ class Tool:
 
 
 TOOLS = {
+    "omics_inspect": Tool("omics.inspect", "omics.inspect", ('file', 'sheet'), versioned=True),
+    "omics_preview": Tool("omics.preview", "omics.preview", ('file', 'rules'), versioned=True),
+    "omics_catalog": Tool("omics.catalog", "omics.catalog", (), versioned=True),
+    "omics_template": Tool("omics.template", "omics.template", ('file', 'rules', 'template'), write=True),
+    "omics_analyze": Tool("omics.analyze", "omics.analyze", ('file', 'rules', 'comparison'), write=True),
+    "omics_get": Tool("omics.get", "omics.get", ('run_id',), versioned=True),
+    "omics_export": Tool("omics.export", "omics.export", ('run_id',), write=True),
     "figure_preview": Tool("figure.preview", "figure.preview", ('run_id', 'spec'), versioned=True),
     "figure_list": Tool("figure.list", "figure.list", ('run_id',), versioned=True),
     "figure_create": Tool("figure.create", "figure.create", ('run_id', 'spec'), write=True),
@@ -83,7 +90,7 @@ def view(alias, result, request):
     response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
     if alias in ('qpcr_qc', 'qpcr_analyze', 'analysis_list', 'analysis_get', 'stats_run'):
         return dict(response, data=result)
-    if alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
+    if alias.startswith("omics_") or alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
         response["artifact_refs"] = result.get("files", [])
         return dict(response, data=result)
     if alias in ("qpcr_plan", "qpcr_import"):

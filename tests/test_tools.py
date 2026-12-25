@@ -140,6 +140,38 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
     assert "板 2" in csv.read_text(encoding="utf-8-sig")
     assert printed["data"] == send("mix_calculate", plate=2, expected_revision=6, scope="plate")["data"]
     assert send("plate_export", plate=99, expected_revision=6, request_id="invalid")["error"] == "INVALID_REQUEST"
+    import base64
+    data = (Path(__file__).parents[1] / "docs/user/examples/omics.csv").read_bytes()
+    source = dict(format="csv", content=base64.b64encode(data).decode())
+    assert send("omics_inspect", expected_revision=6, file=source, sheet="")["data"]["sheets"] == ["CSV"]
+    rules = dict(layout="features", header=1, group=2, id=1, first=2)
+    params = dict(expected_revision=6, file=source, rules=rules)
+    matrix = send("omics_preview", **params)["data"]
+    assert matrix["groups"].count("QC") == 2
+    assert send("omics_preview", **dict(params, expected_revision=5))["error"] == "STALE_REVISION"
+    template = dict(**params, template="Table", request_id="map1")
+    saved = send("omics_template", **template)
+    assert send("omics_template", **template) == saved
+    assert send("omics_template", **dict(template, request_id="map2"))["error"] == "TEMPLATE_EXISTS"
+    rule = send("omics_catalog", expected_revision=6)["data"]["templates"][0]["rules"]
+    assert rule["signature"] == matrix["signature"]
+    comparison = dict(kind="metabolite", scale="linear", control="Control", case="GroupB",
+                      qc="QC", blank="Blank", fdr=.05, fold=2)
+    create = dict(params, rules=rule, comparison=comparison, request_id="omics-run")
+    run = send("omics_analyze", **create)
+    assert send("omics_analyze", **create) == run
+    assert send("omics_analyze", **dict(create, comparison=dict(comparison, fold=1)))["error"] == "REQUEST_ID_REUSED"
+    omics_query = dict(expected_revision=6, run_id=run["data"]["run_id"])
+    report = send("omics_get", **omics_query)["data"]
+    assert report["result"]["rows"][0]["fc"] == 2
+    assert report["images"]["pca"].startswith("iVBOR")
+    exported = send("omics_export", **omics_query, request_id="omics-out")
+    assert send("omics_export", **omics_query, request_id="omics-out") == exported
+    output = folder / "exports" / exported["data"]["filename"]
+    assert (output / "figure-spec.json").is_file() and (output / "replay.py").is_file()
+    assert (output / "rows.csv").read_text("utf-8-sig").startswith("feature,")
+    subprocess.run([sys.executable, "-I", str(output / "analyze.py")], check=True, timeout=60)
+    assert json.loads((output / "analysis-recomputed.json").read_text("utf8"))["rows"] == report["result"]["rows"]
     assert seen == TOOLS.keys()
     assert send("experiment_update", expected_revision=6, request_id="draft",
                 design=dict(design, n=""))["warnings"]

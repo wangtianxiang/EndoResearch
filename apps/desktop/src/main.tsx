@@ -1,4 +1,5 @@
 import { Assistant } from "./Assistant";
+import { Omics } from "./Omics";
 import { Qpcr } from "./Qpcr";
 import { PlateEditor } from "./PlateEditor";
 import { DesignEditor } from "./DesignEditor";
@@ -21,7 +22,7 @@ function App() {
   const options = (entries: typeof recent) => entries.map(e =>
     <option key={e.id} value={e.id}>{e.title} · {e.id.slice(0, 8)}</option>);
 
-  function navigate(target: "experiment" | "import-data" | "saved-results" | "restore" | "enlarge") {
+  function navigate(target: "omics" | "experiment" | "import-data" | "saved-results" | "restore" | "enlarge") {
     if (target === "experiment") setAssistant(false);
     showPanel(true);
     expand(target === "restore");
@@ -80,6 +81,7 @@ function App() {
           <button disabled={busy || inFlight} onClick={() => navigate("experiment")}>继续实验</button>
           <button disabled={locked || inFlight} onClick={() => navigate("import-data")}>快捷导入</button>
           <button disabled={locked || inFlight} onClick={() => navigate("saved-results")}>查看分析历史</button>
+          <button disabled={locked || inFlight} onClick={() => navigate("omics")}>组学分析</button>
         </div>}
         {store.difference && !locked && <p className="design-diff">设计变更 · {store.difference}。已保存的分析与图形保留原始数据。</p>}
         {store.syncNote && !store.conflict && <small aria-live="polite">{store.syncNote}</small>}
@@ -120,6 +122,7 @@ function App() {
       <div hidden={assistant && !panel}>
       {assistant && wide && <button className="primary" id="restore" onClick={() => navigate("enlarge")}>返回对话</button>}
       {project && fields.design && <div>
+        <Omics key={"omics-" + project.id} id={project.id} revision={project.revision} disabled={locked || inFlight} />
         <Qpcr key={project.id} id={project.id} revision={project.revision} design={fields.design}
           roster={project.roster} pending={locked || inFlight} disabled={busy || inFlight} change={design => edit({ ...fields, design })} />
       </div>}

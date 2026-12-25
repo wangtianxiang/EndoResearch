@@ -105,6 +105,10 @@ MCP 的 arguments 不再传 `tool`。客户端读取 `structuredContent` 并检�
 | `plate_design`、`plate_lock`、`plate_move` | 写 | 分别传 mode、object_id 与 well、object_id 与 args |
 | `mix_calculate`、`mix_export` | 版本读、写 | scope、plate |
 | `plate_export` | 写 | plate，返回 SVG、PDF、CSV 相对路径 |
+| `omics_inspect`、`omics_preview` | 版本读 | file 和 sheet 或 rules |
+| `omics_template`、`omics_analyze` | 写 | file、rules 和 template 或 comparison |
+| `omics_catalog`、`omics_get` | 版本读 | 模板及历史列表无需额外字段，查看结果传 run_id |
+| `omics_export` | 写 | run_id |
 | `qpcr_plan` | 版本读 | plate |
 | `qpcr_import`、`qpcr_qc` | 版本读 | file、mapping |
 | `qpcr_analyze` | 写 | file、mapping、options |
@@ -114,6 +118,24 @@ MCP 的 arguments 不再传 `tool`。客户端读取 `structuredContent` 并检�
 | `raw_index`、`history_undo` | 写 | 核验原始文件、补偿上一项目修订 |
 
 成功返回对象 ID、修订、警告和制品引用。多数结果在 `data` 中，孔板操作直接返回布局。校验失败检查 `error`、`field`、`message`、`retryable`。可信本地接口的错误结构可能不同，不要向外转发完整项目快照。
+
+### 组学矩阵和复现
+
+[矩阵契约](../contracts/omics.schema.json) 描述模板、比较及结果。将文件按 file 的 format 和 base64 content 传给 omics_inspect，sheet 传空字符串选择第一张表。以 [示例](user/examples/omics.csv) 为例，给 omics_preview 传入以下 rules。编号从 1 开始。
+
+```json
+{"layout":"features","sheet":"CSV","header":1,"id":1,"group":2,"first":2}
+```
+
+复核预览后，写入时指定新的 request_id。给 omics_template 增加 template 名称，复用时从 omics_catalog 读取含结构签名的 rules。只保存映射规则，不保留手动分组。给 omics_analyze 增加以下 comparison。
+
+```json
+{"kind":"metabolite","scale":"linear","control":"Control","case":"GroupB","qc":"QC","blank":"Blank","fold":2,"fdr":0.05}
+```
+
+未指定 QC 或空白时相应字段用空字符串。已归一化表达矩阵选择 expression。服务在独立快照中保存原始文件、解析矩阵、比较参数和结果。用返回的 run_id 读回或导出。写入会产生项目事件，无需修改实验设计修订。
+
+仅在可信环境中审查后运行导出的脚本。使用 ci/requirements.txt 对应 Python 3.12 环境，在新导出目录执行 `python -I analyze.py` 复算得到 analysis-recomputed.json。执行 `python -I replay.py` 从 figure-data.json 和 figure-spec.json 生成 replay 子目录。两个脚本互相独立，均拒绝覆盖。输入表格、模板和项目数据不得作为脚本执行。
 
 ## 4. 修改数据而不覆盖其他人的工作
 

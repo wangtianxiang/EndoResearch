@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layout",
+        "header",
+        "id",
+        "group"
+      ],
+      "properties": {
+        "layout": {
+          "enum": [
+            "features",
+            "samples",
+            "long"
+          ]
+        },
+        "header": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "group": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "feature": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sheet": {
+          "type": "string"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "scale",
+        "control",
+        "case",
+        "qc",
+        "blank",
+        "fdr",
+        "fold"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "expression",
+            "metabolite"
+          ]
+        },
+        "scale": {
+          "enum": [
+            "linear",
+            "log2"
+          ]
+        },
+        "control": {
+          "type": "string"
+        },
+        "case": {
+          "type": "string"
+        },
+        "qc": {
+          "type": "string"
+        },
+        "blank": {
+          "type": "string"
+        },
+        "fdr": {
+          "type": "number"
+        },
+        "fold": {
+          "type": "number"
+        }
+      }
+    },
+    "inspect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "sheets"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "sheets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warning": {
+          "type": "string"
+        }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "features",
+        "samples",
+        "groups",
+        "values",
+        "signature",
+        "sha256"
+      ],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "signature": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      }
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "templates",
+        "runs"
+      ],
+      "properties": {
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "rules"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "rules": {
+                "$ref": "#/$defs/rules"
+              }
+            }
+          }
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "run_id",
+              "revision",
+              "comparison"
+            ],
+            "properties": {
+              "run_id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "comparison": {
+                "$ref": "#/$defs/comparison"
+              }
+            }
+          }
+        }
+      }
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "template"
+      ],
+      "properties": {
+        "template": {
+          "type": "string"
+        }
+      }
+    },
+    "analyze": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "sha256"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      }
+    },
+    "get": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "source_revision",
+        "comparison",
+        "rules",
+        "sha256",
+        "result",
+        "spec",
+        "images"
+      ],
+      "properties": {
+        "run_id": {
+          "type": "string"
+        },
+        "source_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "comparison": {
+          "$ref": "#/$defs/comparison"
+        },
+        "rules": {
+          "$ref": "#/$defs/rules"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "result": {
+          "type": "object",
+          "required": [
+            "rows",
+            "samples",
+            "warnings",
+            "pca",
+            "heatmap"
+          ],
+          "properties": {
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "feature",
+                  "missing",
+                  "qc_cv",
+                  "blank_mean",
+                  "fc",
+                  "log2fc",
+                  "p",
+                  "fdr",
+                  "significant",
+                  "flags"
+                ],
+                "properties": {
+                  "feature": {
+                    "type": "string"
+                  },
+                  "missing": {
+                    "type": "integer"
+                  },
+                  "qc_cv": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "blank_mean": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "fc": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "log2fc": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "p": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "fdr": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "significant": {
+                    "type": "boolean"
+                  },
+                  "flags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "pca": {
+              "type": "object"
+            },
+            "heatmap": {
+              "type": "object"
+            }
+          }
+        },
+        "spec": {
+          "type": "object"
+        },
+        "images": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pca",
+            "heatmap",
+            "volcano"
+          ],
+          "properties": {
+            "pca": {
+              "type": "string"
+            },
+            "heatmap": {
+              "type": "string"
+            },
+            "volcano": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "filename",
+        "files",
+        "run_id"
+      ],
+      "properties": {
+        "filename": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "run_id": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

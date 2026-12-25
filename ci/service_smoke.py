@@ -52,6 +52,14 @@ def smoke(engine, library, key):
     exported = call("figure_export", **run, **version, request_id="export-chart")
     if len(exported["files"]) != 4:
         raise RuntimeError("Figure export failed")
+    matrix = b"Feature,A1,A2,B1,B2\nGroup,A,A,B,B\nX,9,11,19,21\nY,3,6,2,5"
+    saved = call("omics_analyze", request_id="matrix", file=dict(format="csv", content=base64.b64encode(matrix).decode()),
+                 rules=dict(layout="features", header=1, group=2, id=1, first=2),
+                 comparison=dict(kind="expression", control="A", case="B", qc="", blank="", scale="linear", fdr=.05, fold=2))
+    out = call("omics_export", run_id=saved["run_id"], request_id="matrix-files")
+    for suffix in ("analyze.py", "replay.py", "volcano.png", "heatmap.svg", "pca.pdf"):
+        if not any(f.endswith("/" + suffix) for f in out["files"]):
+            raise RuntimeError("Incomplete matrix export")
 
 
 if __name__ == "__main__":

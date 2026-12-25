@@ -23,6 +23,9 @@ async def exercise(command, folder, key, revision):
             names = [t.name for t in registered]
             assert len(set(names)) == len(names) and "qpcr_qc" in names and "plate_get" in names
             assert ("plate_move" in names) == write
+            assert ("omics_analyze" in names) == write
+            catalog = await client.call_tool("omics_catalog", dict(project_id=key, expected_revision=revision))
+            assert not catalog.isError and catalog.structuredContent["data"] == {"templates": [], "runs": []}
             target = dict(project_id=key, object_id="plate01")
             result = await client.call_tool("plate_get", target)
             assert not result.isError and result.structuredContent["revision"] == revision

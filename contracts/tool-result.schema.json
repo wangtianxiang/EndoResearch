@@ -23,6 +23,13 @@
         "data": {
           "type": "object",
           "oneOf": [
+            {"$ref": "omics.schema.json#/$defs/export"},
+            {"$ref": "omics.schema.json#/$defs/get"},
+            {"$ref": "omics.schema.json#/$defs/analyze"},
+            {"$ref": "omics.schema.json#/$defs/template"},
+            {"$ref": "omics.schema.json#/$defs/catalog"},
+            {"$ref": "omics.schema.json#/$defs/preview"},
+            {"$ref": "omics.schema.json#/$defs/inspect"},
     {"$ref": "figure.schema.json#/$defs/preview"},
     {"$ref": "figure.schema.json#/$defs/saved"},
     {"$ref": "figure.schema.json#/$defs/list"},

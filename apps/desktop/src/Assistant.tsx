@@ -9,8 +9,9 @@ type Result = { revision: number; wells: ([string, number] | null)[];
   data: { runs: { run_id: string }[]; figures: { figure_id: string; version: number;
     spec: Record<string, unknown> }[]; samples: unknown[]; version: number } };
 
-export function Assistant({ id, revision, prompt, locked, workbench, panel, toggle }: {
+export function Assistant({ id, revision, prompt, locked, workbench, panel, toggle, busy, wait }: {
   id: string; revision: number; prompt: string; locked: boolean; workbench: () => void;
+  busy: boolean; wait: (active: boolean) => void;
   panel: boolean; toggle: () => void;
 }) {
   const [provider, pick] = useState("offline");
@@ -18,7 +19,6 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
   const [consent, review] = useState("");
   const [pending, sending] = useState("");
   const current = useRef("");
-  const ticket = JSON.stringify([provider, scope, revision, prompt]);
   const [messages, history] = useState<Message[]>([]);
   const [thread, choose] = useState(() => crypto.randomUUID() as string);
   const [proposal, propose] = useState<Proposal>();
@@ -27,14 +27,22 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
   const [source, from] = useState("A1");
   const [target, to] = useState("B2");
   const [progress, note] = useState("");
-  const [busy, wait] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const ticket = JSON.stringify([id, thread, provider, scope, revision, prompt]);
+  useEffect(() => { review(""); }, [ticket]);
+  function switchThread(next: string) {
+    review("");
+    note("");
+    choose(next);
+  }
   useEffect(() => {
     let active = true;
     call<{ messages: Message[] }>({ op: "assistant.history", id }).then(r => {
       if (!active) return;
       history(r.messages);
       if (r.messages.length) choose(r.messages[r.messages.length - 1].thread);
-    }).catch(() => note("读取会话失败。"));
+    }).catch(() => { if (active) note("读取会话失败。"); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [id]);
   const threads = Array.from(new Set([...messages.map(m => m.thread), thread]));
@@ -66,7 +74,11 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
     try {
       const result = await call<{ reply: string; object: string }>({ op: "assistant.model",
         id, revision, provider, scope_model: scope, prompt, message_id, consent: consent === ticket });
-      if (current.current === message_id) await record(result.reply, result.object, revision, prompt, provider);
+      if (current.current === message_id) {
+        sending("");
+        note("正在保存回复…");
+        await record(result.reply, result.object, revision, prompt, provider);
+      }
     } catch (e) {
       note(e instanceof ServiceError && e.detail ? e.detail : "请求未完成，请检查连接。");
     } finally {
@@ -130,18 +142,18 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
   }
   return <div className="assistant">
     <div className="tools">
-      <select aria-label="会话历史" value={thread} disabled={busy || !!proposal} onChange={e => choose(e.target.value)}>
+      <select aria-label="会话历史" value={thread} disabled={loading || busy || !!proposal} onChange={e => switchThread(e.target.value)}>
         {threads.map((t, i) => <option key={t} value={t}>会话 {i + 1}</option>)}
       </select>
-      <button disabled={busy || !!proposal} onClick={() => choose(crypto.randomUUID())}>新会话</button>
+      <button disabled={loading || busy || !!proposal} onClick={() => switchThread(crypto.randomUUID())}>新会话</button>
       <button onClick={toggle}>{panel ? "收起工作区" : "展开工作区"}</button>
-      <button onClick={workbench}>在工作台打开</button>
+      <button disabled={busy} onClick={workbench}>在工作台打开</button>
     </div>
     <div className="conversation">{messages.filter(m => m.thread === thread).map(m =>
       <article key={m.message_id}><b>{m.prompt}</b><p>{m.reply}</p>
         <small>{m.provider} · {m.object} · 修订 {m.revision}{m.revision !== revision && " · 有新版本"}</small>
       </article>)}</div>
-    <label>提供方<select aria-label="提供方" disabled={busy || !!proposal} value={provider}
+    <label>提供方<select aria-label="提供方" disabled={loading || busy || !!proposal} value={provider}
       onChange={e => { pick(e.target.value); review(""); note(""); }}>
       <option value="offline">离线模拟</option><option value="codex">Codex App Server</option>
       <option value="deepseek">DeepSeek</option></select></label>
@@ -157,7 +169,7 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
       {pending ? <button onClick={() => void cancel()}>停止请求</button> :
         <button className="primary" disabled={busy || locked || ticket !== consent || !prompt.trim()}
           onClick={() => void send()}>发送本次问题</button>}
-    </div> : <fieldset className="design" disabled={busy || !!proposal}>
+    </div> : <fieldset className="design" disabled={loading || busy || !!proposal}>
       <legend>离线模拟 · 选择示例操作</legend>
       <div className="parameters">
         <label>工具<select aria-label="工具" value={task} onChange={e => select(e.target.value)}>
@@ -176,6 +188,6 @@ export function Assistant({ id, revision, prompt, locked, workbench, panel, togg
         <button disabled={busy || locked || proposal.revision !== revision} onClick={() => void approve(proposal)}>批准此操作</button>
         <button disabled={busy} onClick={() => { propose(undefined); note("已取消，未执行。"); }}>取消操作</button>
       </div></div>}
-    <small aria-live="polite">{progress}</small>
+    <small aria-live="polite">{loading ? "正在读取会话…" : progress}</small>
   </div>;
 }

@@ -84,7 +84,7 @@ test("design changes, validation and sample identity", async ({ page }) => {
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(760);
 });
 
-test("swap across plates, reopen, lock, undo and drag", async ({ page }) => {
+test("swap across plates, reopen, lock, undo and drag", async ({ page }, info) => {
   await page.getByLabel("项目名称").fill("培养板测试");
   await page.getByText("新建项目", { exact: true }).click();
   const plate = page.getByLabel("切换培养板");
@@ -102,6 +102,15 @@ test("swap across plates, reopen, lock, undo and drag", async ({ page }) => {
   await page.reload();
   await expect(plate).toHaveValue("1");
   await expect(id).toHaveText(first);
+  const library = info.outputPath("library");
+  const projectId = JSON.parse(client(library)('{"op":"list"}')).projects[0].id;
+  const snapshot = JSON.parse(execFileSync("python",
+    ["-m", "endo.cli", library, "--project-id", projectId], {
+      cwd: resolve("python"), encoding: "utf8",
+      input: JSON.stringify({ tool: "plate_get", project_id: projectId, object_id: "plate02" }),
+    }));
+  expect(snapshot.wells[3][0]).toEqual(first);
+  expect(snapshot.revision).toBe(2);
   await page.getByText("锁定选中孔").click();
   await expect(page.getByText("设为交换起点")).toBeDisabled();
   await page.getByText("撤销上次操作").click();

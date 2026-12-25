@@ -39,6 +39,17 @@ if ($sheet.total -ne '30800' -or $sheet.rows.Count -ne 4 -or !$sheet.filename) {
 }
 $csv = Join-Path $library "$($created.id)/exports/$($sheet.filename)"
 if (@(Import-Csv -LiteralPath $csv).Count -ne 4) { throw 'Mix CSV export failed' }
+$tool = @{tool='plate_move';project_id=$created.id;object_id='plate01';expected_revision=4;
+    request_id='smoke-swap';args=@{from='A1';to='B2';target_plate='plate02';mode='swap'}} |
+    ConvertTo-Json -Depth 4 -Compress
+$denied = $tool | & $engine $library --project-id $created.id | ConvertFrom-Json
+if ($denied.error -ne 'PERMISSION_DENIED') { throw 'Read-only tool grant failed' }
+foreach ($attempt in 1..2) {
+    $reply = $tool | & $engine $library --project-id $created.id --allow-write | ConvertFrom-Json
+    if ($reply.revision -ne 5 -or $reply.wells[0][0] -ne $reopened.layout.wells[17][0]) {
+        throw 'Scoped tool replay failed'
+    }
+}
 $app = Start-Process -FilePath $exe -PassThru
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(60)

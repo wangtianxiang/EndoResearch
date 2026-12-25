@@ -95,3 +95,13 @@ $item = '{"op":"create","title":"Demo"}' | python -m endo.cli $library | Convert
 培养板下方可查看本板单次、全部板单次和全部板累计用量。每组按实际占用孔数汇总，空孔不计，母液与稀释液构成加样液。超出母液浓度或终溶剂比例上限时阻止导出。低于最小移液量时提示预混或扩大批量，提示随 CSV 一起导出。界面与导出共用 Python 服务的十进制计算结果，用量显示最多 10 位有效数字。请在使用前独立核对参数与精度。
 
 CSV 保存在当前项目的 exports 目录，文件名带修订号及唯一标识。命令行使用 mix.calculate 或 mix.export，并指定项目 id、当前 revision、从 1 开始的 plate 和 scope（plate、all 或 events）。返回 rows 分组明细、total 总体积、solvent 终溶剂百分比及 warnings。校验失败时返回 errors，成功导出另返回 filename。
+
+## 限定项目的孔板工具
+
+在 python 目录中，宿主可用 `python -m endo.cli <项目库目录> --project-id <项目UUID>` 启动单次 JSON 调用。Windows 打包服务使用相同参数。宿主固定目录和项目 ID，默认只读。只有经授权的写入调用才附加 `--allow-write`。不要将启动参数或未限定项目的兼容 CLI 交给不可信调用方。此接口不提供操作系统级隔离。
+
+- `plate_get` 对应 `plate.get`，返回指定板的布局与项目修订。板号从 plate01 开始，锁孔下标在板内从零开始。
+- `plate_move` 对应 `plate.move`，参数包含起点、终点、可选的目标板和 swap 模式。它与桌面 plate.swap 共用同一事务。传入当前项目修订号和项目内唯一的请求 ID。重试同一请求返回首次提交时的源板快照。同 ID 不同参数返回 REQUEST_ID_REUSED。新请求版本过期返回 STALE_REVISION，应重新读取后再决定是否修改。
+- 既有未限定 CLI 为受信任本地入口，兼容旧请求。plate.swap 传入 request_id 时启用重放保护。旧数据库需要先在普通工作台打开升级。
+
+参见[输入格式](contracts/plate-tool.schema.json)与[结果格式](contracts/plate-result.schema.json)。这是本地单次调用接口，尚未提供 MCP 协议或模型接入。

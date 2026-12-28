@@ -71,6 +71,8 @@ def schemas(project_id):
         "qpcr_analyze": "analysis.saved", "analysis_list": "analysis.list", "analysis_get": "analysis.report",
         "stats_run": "analysis.statistics", "figure_list": "figure.list", "figure_create": "figure.saved",
         "figure_update": "figure.saved", "figure_preview": "figure.preview", "figure_export": "figure.files",
+        "plate_preview": "studio.preview", "plate_apply": "summary", "plate_batch": "summary",
+        "plate_template": "studio.saved", "plate_templates": "studio.catalog",
         "raw_index": "index",
     }
     outputs = {}

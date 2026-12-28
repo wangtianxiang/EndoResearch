@@ -3,7 +3,12 @@ import re
 from decimal import Decimal
 from uuid import UUID, uuid5
 
-from . import qpcr
+from . import qpcr, plates
+
+
+MIX_NOTES = {"measured", "calibration", "readings"}
+MIX_OPTIONS = MIX_NOTES | {"inventory", "stockLimit", "workingLimit", "finalLimit", "conditions",
+                           "tolerance", "zeroTolerance", "minR2"}
 
 
 def mix_defaults():
@@ -26,24 +31,38 @@ def defaults(experiment):
 def check_shape(design):
     """Allow incomplete field edits, but never persist unusable structures."""
     keys = {"source", "period", "batch", "n", "repeats", "plate", "volume", "addition"}
-    if not isinstance(design, dict) or set(design) - {"mix", "qpcr"} != keys | {"groups"}:
+    if not isinstance(design, dict) or set(design) - {"mix", "qpcr", "plan"} != keys | {"groups"}:
         raise ValueError
     mix = design.get("mix", mix_defaults())
-    if not isinstance(mix, dict) or mix.keys() != mix_defaults().keys():
+    if not isinstance(mix, dict) or mix.keys() - MIX_OPTIONS != mix_defaults().keys():
         raise ValueError
+    if any(not isinstance(mix[k], str) or len(mix[k]) > 8192 or "\0" in mix[k]
+           for k in mix.keys() & MIX_NOTES):
+        raise ValueError
+    if "plan" in design:
+        plan = design["plan"]
+        if (not isinstance(plan, dict) or plan.keys() != {"seed", "edge", "distribution"}
+                or type(plan["edge"]) is not bool or type(plan["seed"]) is not int
+                or not 0 <= plan["seed"] <= 2147483647
+                or plan["distribution"] not in ("normal", "together", "separate")):
+            raise ValueError
     groups = design["groups"]
     if not isinstance(groups, list) or not 1 <= len(groups) <= 32:
         raise ValueError
-    values = [design[k] for k in keys] + list(mix.values())
+    values = [design[k] for k in keys] + [mix[k] for k in mix if k not in MIX_NOTES]
     seen = set()
     for group in groups:
-        if not isinstance(group, dict) or set(group) != {"id", "label", "concentration", "unit"}:
+        if not isinstance(group, dict) or set(group) - {"n", "repeats", "prefix", "conditions"} != {"id", "label", "concentration", "unit"}:
             raise ValueError
         key = group["id"]
         if not isinstance(key, str) or str(UUID(key)) != key or key in seen:
             raise ValueError
         seen.add(key)
-        values.extend(group.values())
+        conditions = group.get("conditions", {})
+        if not isinstance(conditions, dict) or len(conditions) > 6:
+            raise ValueError
+        values.extend([*conditions.keys(), *conditions.values()])
+        values.extend(v for k,v in group.items() if k != "conditions")
     if any(not isinstance(v, str) or len(v) > 100 or "\0" in v for v in values):
         raise ValueError
     return dict(design, mix=mix, qpcr=qpcr.check(design.get("qpcr", qpcr.defaults())))
@@ -66,11 +85,20 @@ def generate(experiment, design):
     ):
         errors.append("加样体积须大于零且不能超过每孔终体积")
     labels = set()
+    codes = set()
     for i, group in enumerate(design["groups"], 1):
         label = group["label"].strip().casefold()
         if not label or label in labels:
             errors.append(f"第 {i} 组名称为空或重复")
         labels.add(label)
+        prefix = group.get("prefix") or f"G{i}"
+        if (prefix.casefold() in codes or not re.fullmatch(r"[\w.-]{1,12}",prefix)):
+            errors.append(f"第 {i} 组样本前缀重复或无效（最多 12 个字符）")
+        codes.add(prefix.casefold())
+        for k, maximum in (("n", 100), ("repeats", 12)):
+            v = group.get(k)
+            if v and (not re.fullmatch(r"[0-9]+",v) or not 1 <= int(v) <= maximum):
+                errors.append(f"第 {i} 组 {k} 须为 1 至 {maximum} 的整数")
         if not number(group["concentration"]) or group["unit"] not in ("nM", "μM", "mM"):
             errors.append(f"第 {i} 组需填写非负浓度和有效单位")
     if errors:
@@ -78,11 +106,16 @@ def generate(experiment, design):
 
     samples = []
     namespace = UUID(experiment)
+    wells = 0
     for group in design["groups"]:
-        for index in range(1, int(design["n"]) + 1):
+        count = int(group.get("n") or design["n"])
+        wells += count * int(group.get("repeats") or design["repeats"])
+        for index in range(1, count + 1):
             key = str(uuid5(namespace, f'{group["id"]}:{index}'))
             samples.append(dict(id=key, group_id=group["id"], index=index))
-    wells = len(samples) * int(design["repeats"])
-    capacity = int(design["plate"])
-    plates = (wells + capacity - 1) // capacity
-    return dict(errors=[], samples=samples, wells=wells, plates=plates, spare=plates * capacity - wells)
+    try:
+        capacity = plates.capacity(design)
+        count = plates.required_count(design, samples)
+    except ValueError as exc:
+        return dict(errors=[str(exc) or "板型与排板条件不兼容"], samples=[])
+    return dict(errors=[], samples=samples, wells=wells, plates=count, spare=count * capacity - wells)

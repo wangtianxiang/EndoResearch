@@ -1,0 +1,20 @@
+.mix-fields, .mix-summary, .mix-summary .row > * { min-width: 0; overflow-wrap: anywhere }
+.mix-fields .parameters { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)) }
+.mix-fields label { min-width: 0; display: block }
+.mix-fields textarea { display: block; font-size: 14px; font-weight: normal; padding: 8px }
+.mix-fields h4 { margin: 8px 0 }
+.mix-summary .row { flex-wrap: wrap }
+.mix-summary select { max-width: 100% }
+.mix-balance { background: white; border-left: 3px solid #087f75; border-radius: 4px; padding: 10px 12px }
+.mix-balance small { margin: 0 }
+.mix-checklist { margin-top: 16px; background: white; padding: 12px; border-radius: 8px }
+.mix-checklist ol { padding-left: 20px }
+.mix-checklist li, .mix-print li { padding: 6px 0; break-inside: avoid }
+.mix-checklist input, .mix-print input { width: auto; margin: 0 8px 0 0; vertical-align: middle }
+.mix-checklist label, .mix-print label { font-weight: 400 }
+.mix-checklist button { border: 1px solid var(--line) }
+.mix-print { display: none }
+@media print {
+  body:has(> .mix-print) > :not(.mix-print) { display: none !important }
+  .mix-print { display: block; overflow-wrap: anywhere; padding: 1em }
+}

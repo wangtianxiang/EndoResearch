@@ -5,8 +5,8 @@ from uuid import UUID
 from . import audit, tools
 from .plate_tools import Grant, error
 
-READ = {"project_open", "plate_get", "sample_list", "analysis_list", "figure_list"}
-WRITE = {"plate_move", "plate_lock", "figure_update"}
+READ = {"plate_preview", "plate_templates", "project_open", "plate_get", "sample_list", "analysis_list", "figure_list"}
+WRITE = {"plate_apply", "plate_move", "plate_lock", "figure_update"}
 
 
 def invoke(root, request):

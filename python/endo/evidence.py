@@ -26,8 +26,11 @@ def _project(current):
     if roster["errors"]:
         raise ValueError("请先修正实验设计中的错误。")
     encoded = json.dumps(design, sort_keys=True, separators=(",", ":")).encode()
-    metrics = dict(groups=len(design["groups"]), samples=len(roster["samples"]), repeats=int(design["repeats"]),
-                   plates=roster["plates"], wells=roster["wells"], n=int(design["n"]))
+    def span(field):
+        values = {int(g.get(field) or design[field]) for g in design["groups"]}
+        return min(values) if len(values) == 1 else f"{min(values)}–{max(values)}"
+    metrics = dict(groups=len(design["groups"]), samples=len(roster["samples"]), repeats=span("repeats"),
+                   plates=roster["plates"], wells=roster["wells"], n=span("n"))
     return dict(revision=current["revision"], sha256=hashlib.sha256(encoded).hexdigest(), metrics=metrics), design, None
 
 
@@ -153,8 +156,8 @@ class _Draft:
     def project(self, m, design):
         t = self.t
         self.table(t("计划分组", "Planned groups"), [t("组别", "Group"), t("浓度", "Concentration"),
-                                                    t("单位", "Unit"), t("计划样本数", "Planned n")],
-                   [[g["label"], g["concentration"], g["unit"], m["n"]] for g in design["groups"]])
+                                                    t("单位", "Unit"), t("计划样本数", "Planned n"), t("重复", "Replicates")],
+                   [[g["label"], g["concentration"], g["unit"], g.get("n") or design["n"], g.get("repeats") or design["repeats"]] for g in design["groups"]])
         self.methods.append(self.tag + t(
             f"计划每组 {m['n']} 个独立样本，每个样本 {m['repeats']} 个技术重复。以下为设计记录，未核实执行情况。",
             f"The design specifies {m['n']} independent samples per group and {m['repeats']} technical "

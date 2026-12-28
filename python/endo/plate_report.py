@@ -17,6 +17,7 @@ def export(directory, project, report, plate):
     size = rows * cols
     offset = (plate - 1) * size
     groups = {g["id"]: (i, g["label"]) for i, g in enumerate(project["design"]["groups"], 1)}
+    prefix = {g["id"]: g.get("prefix") or f"G{i}" for i,g in enumerate(project["design"]["groups"],1)}
     samples = {s["id"]: s for s in project["roster"]["samples"]}
     numbers = {name: i for i, name in groups.values()}
     palette = ["#b6e7de", "#d4defd", "#ffdfab", "#e8d3f9", "#fecdd3", "#cae8ad"]
@@ -50,11 +51,13 @@ def export(directory, project, report, plate):
                 ax.text(x, -.7, str(x+1), ha="center", va="center")
             label = f"{letter}{x+1}" + ("*" if offset+j in layout["locked"] else "")
             color = "#f5f8fa"
+            if project["design"].get("plan", {}).get("edge") and (x in (0,cols-1) or y in (0,rows-1)):
+                label += "\nReserved"
             if well:
                 sample = samples[well[0]]
                 group, _ = groups[sample["group_id"]]
                 color = palette[(group-1) % len(palette)]
-                label += f"\nG{group}-{sample['index']}\n#{well[1]}"
+                label += f"\n{prefix[sample['group_id']]}-{sample['index']}\n#{well[1]}"
             ax.add_patch(Circle((x, y), .46, facecolor=color, edgecolor="#aebfc9"))
             ax.text(x, y, label, ha="center", va="center", fontsize=min(16, 64 / rows))
         grid = fig.add_axes([.03, .4/height, .94, len(table)*.38/height])

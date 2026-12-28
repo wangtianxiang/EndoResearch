@@ -542,3 +542,57 @@ test("Agent creates a local manuscript, locks edits and exports an audited versi
   await page.setViewportSize({width:760,height:650});
   await expect.poll(()=>page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(760);
 });
+
+test("Agent previews a factorial plan locally before applying and locking a batch", async ({page}) => {
+  const button = (name:string) => page.getByRole("button",{name,exact:true});
+  await page.getByLabel("项目名称").fill("Agent 预览");
+  await button("新建项目").click();
+  await expect(page.locator(".well")).toHaveCount(12);
+  await button("Agent 模式").click();
+  await button("浓度 × 时间").click();
+  await button("生成排板预览").click();
+  await expect(page.locator(".plan-review")).toContainText("6 组 · 18 个样本 · 36 孔 · 1 板");
+  await expect(page.locator(".well")).toHaveCount(12);
+  await button("确认应用排板").click();
+  await expect(page.locator(".well.reserved")).toHaveCount(36);
+  await button("批量选择").click();
+  await button("板 1 选第 B 行").click();
+  await button("批量锁定").click();
+  await expect(page.locator(".culture")).toContainText("10 个锁孔");
+  await button("撤销上次操作").click();
+  await expect(page.locator(".culture")).toContainText("0 个锁孔");
+  await button("普通模式").click();
+  await page.getByText("本项目排板模板",{exact:true}).click();
+  await page.getByLabel("排板方案名称").fill("剂量设计");
+  await button("保存当前排板").click();
+  await expect(page.getByText("已保存当前排板模板。")).toBeVisible();
+  await page.getByLabel("排板需求").fill("母液库存0.01 μL");
+  await button("生成排板预览").click();
+  await expect(page.locator(".plan-review")).toContainText("库存不足");
+  await expect(button("确认应用排板")).toBeDisabled();
+});
+
+test("plate model rewrites are single-use, scoped and never trigger a write", async ({page}) => {
+  await page.getByLabel("项目名称").fill("授权改写");
+  await page.getByText("新建项目",{exact:true}).click();
+  await page.getByLabel("排板需求").fill("请用二十四孔板");
+  await expect(page.getByRole("status")).toContainText("修订 2");
+  await page.evaluate(() => {
+    const ipc = Reflect.get(window, "__TAURI_INTERNALS__");
+    const original = ipc.invoke;
+    ipc.invoke = (cmd:string, args:{request:string}) => {
+      const request = JSON.parse(args.request);
+      if (request.op !== "assistant.model") return original(cmd,args);
+      if (request.scope_model !== "none" || !request.consent || !request.prompt.endsWith("请用二十四孔板")) throw Error();
+      return JSON.stringify({reply:"24孔板",object:"none"});
+    };
+  });
+  await page.getByLabel("排板解析方式").selectOption("deepseek");
+  const generate = page.getByText("生成排板预览");
+  await expect(generate).toBeDisabled();
+  await page.getByLabel(/允许本次向/).check();
+  await generate.click();
+  await expect(page.locator(".plan-review")).toContainText("24 孔板");
+  await expect(generate).toBeDisabled();
+  await expect(page.locator(".well")).toHaveCount(12);
+});

@@ -1,0 +1,36 @@
+.plates.culture { container-type:inline-size; padding:clamp(14px,1.5vw,24px); overflow-wrap:anywhere }
+.culture .tools button[aria-pressed=true] { background:#e2f5f1; box-shadow:none; border-color:#96d0c6; color:#056a61 }
+.culture .tools button { padding:8px 11px }
+.culture .tools label { display:flex; gap:10px; font-weight:400; font-size:13px; align-items:center }
+.culture .tools.culture-options { justify-content:flex-start }
+.culture-stage, .culture-trays { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); align-items:start }
+.culture-board,.culture-trays,.culture-details { min-width:0 }
+.culture-board { border:1px solid var(--line); border-radius:14px; background:#f3f7fa }
+.culture-board .plate-scroll { background:transparent; max-height:58vh }
+.culture-board .well { user-select:none }
+.culture-board .well.from { outline:2px dashed #aa4e20; outline-offset:1px }
+.culture-board .well.marking { background:#98d8cf }
+.culture-board .well.reserved { opacity:.6 }
+.culture-board .well:hover:not(:disabled) { background:#fff; outline:2px solid #1a928b }
+.culture-caption,.culture-range { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px }
+.culture-caption { border-bottom:1px solid var(--line) }
+.culture-caption button,.culture-range button { font-size:13px; padding:4px 7px; background:white; color:#09665d; border:1px solid var(--line) }
+.culture-caption button { margin-left:auto }
+.culture-range { gap:4px; font-size:13px }
+.culture-range b { padding-inline:4px }
+.culture-details { background:#f5faf9; border:1px solid #d6e9e4; border-radius:14px; padding:14px }
+.culture-details .well-info { padding:0; color:#134c49 }
+.culture-details strong { font-size:16px; margin-top:12px }
+.culture-details code { white-space:normal; word-break:break-all; font-size:12px }
+.culture-details .well-info div { font-size:13px; color:var(--muted); margin-top:5px }
+.culture-details small { display:block; margin-top:8px; line-height:1.65 }
+.culture-details .tools button { background:white; border-color:#bfd7d5 }
+.culture-pairs { font-size:12px; padding-left:1.8em; max-height:180px; overflow:auto; margin:8px 0 0 }
+.culture-pairs:empty { display:none }
+@container (min-width: 675px) {
+  .culture-stage:not(.compare) { grid-template-columns:minmax(0,1fr) minmax(216px,28%) }
+  .culture-stage.compare .culture-trays { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@container (min-width: 1030px) {
+  .culture-stage.compare { grid-template-columns:minmax(0,1fr) 238px }
+}

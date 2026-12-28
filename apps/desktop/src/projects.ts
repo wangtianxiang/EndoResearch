@@ -9,6 +9,7 @@ type Entry = { id: string; title: string };
 type Project = Entry & Fields & { revision: number; experiment_id: string; design: Design; roster: Roster; layout: Layout | null; can_undo: boolean };
 type Request =
   | ((PlateAction | { op: "undo" }) & { id: string; revision: number })
+  | { op: "plate.apply"; id: string; revision: number; proposal: Record<string, unknown>; digest: string }
   | { op: "list" }
   | { op: "open"; id: string }
   | ({ op: "create"; title: string } & Fields)
@@ -36,7 +37,7 @@ function changed(project: Project, fields: Fields) {
 
 function designChanges(before: Design, after: Design) {
   const labels: Record<keyof Design, string> = {
-    source: "来源", period: "干预期", batch: "批次", n: "每组样本数", repeats: "技术重复",
+    plan: "排板限制", source: "来源", period: "干预期", batch: "批次", n: "每组样本数", repeats: "技术重复",
     plate: "板型", volume: "终体积", addition: "加样体积", groups: "分组", mix: "配液设置", qpcr: "检测设置",
   };
   return (Object.keys(labels) as (keyof Design)[]).flatMap(key => {
@@ -125,8 +126,9 @@ export function useProjects() {
         setConflict(item.revision);
         setFailure(conflictMessage);
       }
-    } catch {
-      setFailure("项目操作失败，请检查文件或权限后重试。");
+      return true;
+    } catch (error) {
+      setFailure(error instanceof ServiceError && error.detail || "项目操作失败，请检查文件或权限后重试。");
     } finally {
       setBusy(false);
     }

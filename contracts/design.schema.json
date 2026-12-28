@@ -6,6 +6,7 @@
   "$defs": { "field": { "type": "string", "maxLength": 100, "pattern": "^[^\\u0000]*$" } },
   "required": ["source", "period", "batch", "n", "repeats", "plate", "volume", "addition", "groups"],
   "properties": {
+    "plan": {"type": "object", "additionalProperties": false, "properties": {"seed": {"type": "integer", "minimum": 0, "maximum": 2147483647}, "distribution": {"enum": ["normal", "together", "separate"]}, "edge": {"type": "boolean"}}, "required": ["seed", "distribution", "edge"]},
     "source": { "$ref": "#/$defs/field" },
     "period": { "$ref": "#/$defs/field" },
     "batch": { "$ref": "#/$defs/field" },
@@ -45,6 +46,17 @@
         "mediumPct": { "$ref": "#/$defs/field" },
         "limit": { "$ref": "#/$defs/field" },
         "minimum": { "$ref": "#/$defs/field" },
+        "inventory": {"$ref": "#/$defs/field"},
+        "stockLimit": {"$ref": "#/$defs/field"},
+        "workingLimit": {"$ref": "#/$defs/field"},
+        "finalLimit": {"$ref": "#/$defs/field"},
+        "conditions": {"$ref": "#/$defs/field"},
+        "tolerance": {"$ref": "#/$defs/field"},
+        "zeroTolerance": {"$ref": "#/$defs/field"},
+        "minR2": {"$ref": "#/$defs/field"},
+        "measured": {"type": "string", "maxLength": 8192, "pattern": "^[^\\u0000]*$"},
+        "calibration": {"type": "string", "maxLength": 8192, "pattern": "^[^\\u0000]*$"},
+        "readings": {"type": "string", "maxLength": 8192, "pattern": "^[^\\u0000]*$"},
         "events": { "$ref": "#/$defs/field" }
       }
     },
@@ -60,6 +72,10 @@
           "id": { "type": "string", "format": "uuid" },
           "label": { "$ref": "#/$defs/field" },
           "concentration": { "$ref": "#/$defs/field" },
+          "prefix": {"type": "string"},
+          "n": {"type": "string"},
+          "repeats": {"type": "string"},
+          "conditions": {"type": "object", "additionalProperties": {"type": "string"}},
           "unit": { "$ref": "#/$defs/field" }
         }
       }

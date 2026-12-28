@@ -15,8 +15,102 @@ jobs:
     if: github.event.created && !github.event.deleted
     uses: ./.github/workflows/ci.yml
 
-  publish:
+  sign:
     needs: checks
+    if: vars.WINDOWS_SIGNING == 'enabled'
+    runs-on: windows-2022
+    environment: windows-signing
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      installer-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.checks.outputs.installer-id }}
+          merge-multiple: true
+          path: package
+      - name: Validate the tested installer and signing configuration
+        shell: pwsh
+        env:
+          ENDPOINT: ${{ vars.SIGNING_ENDPOINT }}
+          ACCOUNT: ${{ vars.SIGNING_ACCOUNT }}
+          PROFILE: ${{ vars.SIGNING_PROFILE }}
+          SUBJECT: ${{ vars.SIGNING_SUBJECT }}
+        run: |
+          if ($env:ENDPOINT -notmatch '^https://[a-z0-9-]+\.codesigning\.azure\.net/$' -or
+              !$env:ACCOUNT -or !$env:PROFILE -or !$env:SUBJECT) {
+            throw 'Missing or invalid public trust signing configuration'
+          }
+          $files = @(Get-ChildItem package -File -Filter '*-setup.exe')
+          if ($files.Count -ne 1) { throw 'Expected one installer' }
+          $hash = (Get-FileHash -LiteralPath $files[0].FullName -Algorithm SHA256).Hash
+          $expected = (Get-Content package/SHA256SUMS.txt -First 1).Split(' ')[0]
+          if ($hash -ne $expected) { throw 'Installer digest mismatch' }
+          New-Item -ItemType Directory signed
+          Copy-Item -LiteralPath $files[0].FullName -Destination 'signed/EndoResearch-Windows-x64-setup.exe'
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\signed\EndoResearch-Windows-x64-setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+      - name: Require a trusted timestamped signature from the configured publisher
+        shell: pwsh
+        env:
+          SUBJECT: ${{ vars.SIGNING_SUBJECT }}
+        run: |
+          $file = 'EndoResearch-Windows-x64-setup.exe'
+          $signature = Get-AuthenticodeSignature -LiteralPath "signed/$file"
+          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
+              $signature.SignerCertificate.Subject -ne $env:SUBJECT) {
+            throw 'Missing or unexpected Authenticode signature'
+          }
+          $hash = (Get-FileHash -LiteralPath "signed/$file" -Algorithm SHA256).Hash
+          "$hash  $file" | Set-Content signed/SHA256SUMS.txt -Encoding ascii
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-installer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: signed/
+          if-no-files-found: error
+          retention-days: 1
+
+  scan:
+    needs: [checks, sign]
+    if: >-
+      !cancelled() && needs.checks.result == 'success' &&
+      ((vars.WINDOWS_SIGNING == '' && needs.sign.result == 'skipped') ||
+      (vars.WINDOWS_SIGNING == 'enabled' && needs.sign.result == 'success' && needs.sign.outputs.installer-id != ''))
+    uses: ./.github/workflows/scan.yml
+    with:
+      installer-id: ${{ needs.sign.outputs.installer-id || needs.checks.outputs.installer-id }}
+
+  publish:
+    needs: [checks, sign, scan]
+    if: >-
+      !cancelled() && needs.checks.result == 'success' && needs.scan.result == 'success' &&
+      needs.scan.outputs.sha256 != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -24,10 +118,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: ${{ needs.checks.outputs.installer-id }}
+          artifact-ids: ${{ needs.sign.outputs.installer-id || needs.checks.outputs.installer-id }}
           merge-multiple: true
           path: package
       - name: Verify the installer and prepare downloads
+        env:
+          SCANNED_SHA: ${{ needs.scan.outputs.sha256 }}
         working-directory: package
         shell: bash
         run: |
@@ -39,6 +135,7 @@ jobs:
           expected=$(awk 'NR==1 {print tolower($1)}' SHA256SUMS.txt)
           actual=$(sha256sum -- "${files[0]}" | cut -d' ' -f1)
           test "$actual" = "$expected"
+          test "$actual" = "$SCANNED_SHA"
           mkdir ../assets
           cp -- "${files[0]}" ../assets/EndoResearch-Windows-x64-setup.exe
           cd ../assets
@@ -47,22 +144,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          SIGN_RESULT: ${{ needs.sign.result }}
           TAG: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
           encoded=$(jq -rn --arg tag "$TAG" '$tag|@uri')
           test "$(gh api "repos/$GH_REPO/commits/$encoded" --jq .sha)" = "$GITHUB_SHA"
-          link="$GITHUB_SERVER_URL/$GH_REPO/releases/download/$encoded/EndoResearch-Windows-x64-setup.exe"
+          signature="未签名"
+          if [[ "$SIGN_RESULT" == success ]]; then signature="已验证 Authenticode 签名与时间戳"; fi
           cat > notes.md <<EOF
-          ## [下载 Windows 64 位安装包]($link)
+          ## Windows 64 位安装说明
 
-          下载后双击 EndoResearch-Windows-x64-setup.exe，按提示安装。无需下载源代码。
-          如已使用旧版，请先关闭软件并备份项目。此安装包未签名，遇到安全拦截请联系所在单位的信息部门，勿关闭安全防护。
+          下方 Assets 提供 EndoResearch-Windows-x64-setup.exe 与 SHA256SUMS.txt，无需下载源代码。
+          本次安装包$signature。发布前 ClamAV 扫描未检出威胁，不能排除所有风险。
+          请先[核对 SHA-256 并扫描文件](https://wangtianxiang.github.io/EndoResearch/security.html)。
+          遇到浏览器或系统安全警告时请暂停下载和安装，联系所在单位的信息部门。
+          更新前请关闭软件并备份项目。
 
-          [图文使用手册](https://wangtianxiang.github.io/EndoResearch/) · [第一次使用](https://wangtianxiang.github.io/EndoResearch/start.html)
-
-          安装包 SHA-256 见附件 SHA256SUMS.txt。
+          [图文使用手册](https://wangtianxiang.github.io/EndoResearch/) · [第一次使用](https://wangtianxiang.github.io/EndoResearch/start.html) · [隐私政策](https://wangtianxiang.github.io/EndoResearch/privacy.html)
           EOF
           options=()
           if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi

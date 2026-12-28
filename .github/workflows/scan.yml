@@ -1,0 +1,81 @@
+name: Windows malware scan
+on:
+  workflow_call:
+    inputs:
+      installer-id:
+        required: true
+        type: string
+    outputs:
+      sha256:
+        description: Digest of the scanned installer
+        value: ${{ jobs.scan.outputs.sha256 }}
+  # Test the scanner against an immutable, known public sample without publishing.
+  pull_request:
+    paths:
+      - .github/workflows/scan.yml
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.inspect.outputs.sha256 }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          artifact-ids: ${{ inputs.installer-id }}
+          merge-multiple: true
+          path: package
+      - name: Fetch the published alpha.2 sample for scanner checks
+        if: github.event_name != 'push'
+        run: |
+          set -euo pipefail
+          mkdir package
+          cd package
+          file=EndoResearch-Windows-x64-setup.exe
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+            "https://github.com/wangtianxiang/EndoResearch/releases/download/v0.1.0-alpha.2/$file" -o "$file"
+          echo "0a78b59d93e1d3cf1acf580edfdd3fac6366f6e14cea0b4ff26846c3135ec336  $file" > SHA256SUMS.txt
+      - name: Check integrity and scan the exact installer without executing it
+        id: inspect
+        working-directory: package
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=( *-setup.exe )
+          test "${#files[@]}" = 1
+          file=${files[0]}
+          test -s "$file"
+          digest=$(sha256sum -- "$file" | cut -d' ' -f1)
+          test "$digest" = "$(awk 'NR==1 {print tolower($1)}' SHA256SUMS.txt)"
+          docker pull clamav/clamav:stable
+          image=$(docker image inspect --format '{{.Id}}' clamav/clamav:stable)
+          db=$(docker volume create)
+          trap 'docker volume rm "$db" >/dev/null' EXIT
+          # Only the updater has network access. It never sees the installer.
+          docker run --rm --entrypoint freshclam -v "$db:/var/lib/clamav" "$image" --stdout ||
+            echo "::warning::Update unavailable. The database age limit still applies."
+          docker run --rm --network none -v "$db:/var/lib/clamav:ro" --entrypoint clamscan "$image" --version
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=2g -v "$db:/var/lib/clamav:ro" \
+            --entrypoint clamscan -i "$image" --fail-if-cvd-older-than=7 \
+            --max-filesize=512M --max-scansize=1800M --max-files=40000 --max-recursion=40 \
+            --max-scantime=900000 --alert-exceeds-max=yes --allmatch=yes - < "$file" 2>&1 | tee scan.log || {
+              if grep -qi 'older than' scan.log; then
+                echo "::error::ClamAV database is stale"
+              elif grep -q ' FOUND' scan.log; then
+                echo "::error::ClamAV flagged the installer or exceeded a scan limit"
+              else
+                echo "::error::ClamAV could not complete the installer scan"
+              fi
+              exit 1
+            }
+          grep -Fxq 'stdin: OK' scan.log
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+          echo "ClamAV completed for SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"

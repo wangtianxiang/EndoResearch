@@ -183,9 +183,24 @@ python -m http.server --directory build/html 8000
 
 ## 8. 发布 Windows 版本
 
-维护者获得发布授权后，在任务分支同步 package.json、Tauri 配置、Cargo.toml 和 Cargo.lock 的版本，更新 README 与手册首页、安装页的下载链接。等 PR 自动合入并核对 main 验收后，再给该提交推送版本标签，例如 `v0.1.0-alpha.1`。创建任何远端标签都会触发 [Windows release](../.github/workflows/release.yml)，含连字符的标签标为预发布。不要推送临时标签或移动已发布标签。
+获得发布授权后，在任务分支同步 package.json、Tauri 配置、Cargo.toml 和 Cargo.lock 的版本。等 PR 自动合入并核对 main 验收后，给该提交推送版本标签。创建任何远端标签都会触发 [Windows release](../.github/workflows/release.yml)，含连字符的标签标为预发布。不要推送临时标签或移动已发布标签。
 
-工作流在标签提交上重新运行完整 CI。仅验收成功后才下载本次运行的 Windows 制品，复算摘要，使用固定文件名生成校验清单。发布任务只上传安装包和清单，不执行其中的文件。核对 Release 说明中的下载链接、附件、版本与 SHA-256。预发布版本使用具体标签的下载地址，GitHub 的 latest 不包含预发布版。
+工作流重新运行完整 CI，在 Windows 构建和冒烟测试通过后才处理该次制品。发布任务只接收扫描通过的安装包，再次核对清单和扫描返回的 SHA-256 后生成附件。发布成功后先下载校验，再通过 PR 将 README、手册首页及安装页指向具体版本的 GitHub Release 页面。请勿从手册直接链接 EXE 或使用不包含预发布版的 latest。保留手册根目录下的 Google 站点验证文件。
+
+### 发布前扫描
+
+[扫描工作流](../.github/workflows/scan.yml) 从同次运行读取唯一的 NSIS 安装包。ClamAV 官方容器更新病毒库时不挂载安装包，扫描时关闭容器网络并通过标准输入读取文件。扫描结果异常、超限、病毒库超过七天或校验失败均阻止发布。更新失败仅允许使用仍在有效期内的库。扫描无法证明软件没有漏洞或恶意行为，也不代表 Google 已解除站点警告。
+
+修改扫描或发布工作流的 PR 以及手动运行 Windows malware scan 时，用固定摘要的公开 alpha.2 安装包测试扫描器，不创建发布、不执行安装包。遇到警告时检查引擎版本、库日期、扫描上限和具体检测名称。不要跳过扫描或将文件加入排除列表。
+
+### 可选的 Windows 安装包签名
+
+默认不设置仓库变量 `WINDOWS_SIGNING`，工作流会明确标注未签名。此接口只签最终安装包，不单独签署内含程序。启用前需完成以下配置。
+
+1. 在 Microsoft Artifact Signing 完成公共信任身份验证，创建 Public Trust 证书配置。为专用 Entra 应用仅在该配置范围分配 Artifact Signing Certificate Profile Signer 角色。
+2. 在 GitHub 创建受保护的环境 `windows-signing`，限制为受信任的发布标签，配置独立审核者。审核时检查提交来自已验收的 main。按 [官方 OIDC 指南](https://github.com/Azure/artifact-signing-action/blob/v2.0.0/docs/OIDC.md) 将联合身份绑定到本仓库的该环境，使用 GitHub Actions 颁发者及 Azure 令牌交换受众。不要保存私钥、PFX、密码或长期客户端密钥。
+3. 在该环境的 Variables 中设置 `AZURE_CLIENT_ID`、`AZURE_TENANT_ID`、`AZURE_SUBSCRIPTION_ID`、`SIGNING_ENDPOINT`（区域 HTTPS 地址，保留末尾斜杠）、`SIGNING_ACCOUNT`、`SIGNING_PROFILE` 和 `SIGNING_SUBJECT`（与 Windows 证书 Subject 完整字符串一致）。
+4. 最后在仓库 Actions Variables 中将 `WINDOWS_SIGNING` 设为 `enabled`。签名任务使用 OIDC、SHA-256 和 RFC 3161 时间戳。配置错误、签名无效、发布者不符或缺少时间戳均不能回退至未签名发布。签名后重算摘要并扫描签名后的文件。首次启用时用获准发布的版本复核证书链、发布者和时间戳，并在手册中公布核实过的发布者信息。
 
 ## 9. 报告、论文和复核
 

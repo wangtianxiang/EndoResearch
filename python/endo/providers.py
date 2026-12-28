@@ -9,23 +9,12 @@ import subprocess
 import tempfile
 from uuid import UUID
 
+from .credentials import credential
 from .plate_tools import Grant, error
 
 PROVIDERS = ("codex", "deepseek")
 SCOPES = {"sample_list": "sample_count", "project_open": "plate_count", "none": "none"}
 TIMEOUT = 75
-
-
-def credential(provider):
-    if os.name != "nt":
-        return None
-    import win32cred
-    import pywintypes
-    try:
-        item = win32cred.CredRead("EndoResearch/" + provider, win32cred.CRED_TYPE_GENERIC)
-        return item["CredentialBlob"].decode("utf-16-le")
-    except (pywintypes.error, UnicodeError):
-        return None
 
 
 def executable():

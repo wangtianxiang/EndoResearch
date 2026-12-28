@@ -62,16 +62,18 @@ export function References({sources,address,library,update,profile,setProfile,in
         }}/></label>
       </div>
       <details><summary>联网检索与标识符核对</summary>
-        <label>文献服务<select value={database} onChange={e=>{source(e.target.value);consent("");preview(undefined);}}>
+        <label>文献服务<select value={database} onChange={e=>{source(e.target.value);ask("");consent("");preview(undefined);}}>
           {Object.entries(databases).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
         <label>{database==="verify"?"DOI 或 PMID":database==="zotero"?"公开用户数字 ID":database==="unpaywall"?"DOI 空格 联系邮箱":"检索词"}
           <input maxLength={256} value={query} onChange={e=>{ask(e.target.value);consent("");preview(undefined);}}/></label>
         <p>将发送给 {database==="verify"?"Crossref（DOI）或 PubMed（PMID）":databases[database]}。请勿填写患者信息。</p>
+        {database==="openalex" && <small>如已在 Windows 凭据管理器设置 EndoResearch/openalex，将同时向 OpenAlex 提交该服务的访问凭据。请勿在检索词中输入密钥。</small>}
         <pre>{query}</pre>
         <label className="check"><input type="checkbox" checked={ticket===approval} onChange={e=>consent(e.target.checked?ticket:"")}/>同意本次发送以上查询</label>
         <button disabled={!query.trim()||ticket!==approval} onClick={()=>run(lookup)}>发送查询</button>
       </details>
       {results && <h4>题录预览 · {results.length} 条</h4>}
+      {results?.length===0 && <p>没有找到可用题录。请核对查询、检查公开库权限或手动选择其他数据库。</p>}
       {results?.map((r,i)=>{
         const added=library.some(({record:a})=>(a.DOI && a.DOI.toLowerCase()===r.DOI?.toLowerCase())||
           (a.PMID && a.PMID===r.PMID)||a.title===r.title);

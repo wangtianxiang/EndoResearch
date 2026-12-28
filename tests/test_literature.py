@@ -2,11 +2,13 @@
 import httpx
 import pytest
 
-from python.endo import literature
+from python.endo import credentials, literature
 
 
 @pytest.fixture
 def api(monkeypatch):
+    monkeypatch.delenv("ENDORESEARCH_LITERATURE_NETWORK", raising=False)
+    monkeypatch.setattr(credentials, "credential", lambda _: None)
     calls, replies = [], []
     client = httpx.Client
 
@@ -105,3 +107,41 @@ def test_no_redirect_or_unconfirmed_identifier(api):
         with pytest.raises(ValueError):
             literature.verify("PMID: 123")
     assert len(calls) == 5
+
+
+@pytest.mark.parametrize("code,provider,hint", [
+    (429, "openalex", "额度"), (429, "crossref", "频繁"),
+    (403, "crossref", "拒绝"), (404, "crossref", "未找到"), (503, "pubmed", "暂时"),
+])
+def test_remote_errors_do_not_echo_queries(api, code, provider, hint):
+    calls, replies = api
+    replies.append(httpx.Response(code, text="private-response"))
+    with pytest.raises(ValueError, match=hint) as exc:
+        literature.search(provider, "private-query")
+    assert "private" not in str(exc.value)
+    assert len(calls) == 1
+
+
+def test_managed_network_and_credential_scope(monkeypatch):
+    client = httpx.Client
+    calls, keys = [], []
+
+    def respond(request):
+        calls.append((request.url.host, request.headers.get("authorization")))
+        return httpx.Response(200, json={"results": [], "message": {"items": []}})
+
+    def isolated(**options):
+        assert options["trust_env"] and not options["follow_redirects"]
+        return client(transport=httpx.MockTransport(respond), **options)
+
+    monkeypatch.setattr(httpx, "Client", isolated)
+    monkeypatch.setattr(credentials, "credential", lambda name: keys.append(name) or "fixture")
+    monkeypatch.setenv("ENDORESEARCH_LITERATURE_NETWORK", "invalid")
+    with pytest.raises(ValueError):
+        literature.search("openalex", "study")
+    assert not calls and not keys
+    monkeypatch.setenv("ENDORESEARCH_LITERATURE_NETWORK", "system")
+    for provider in ("openalex", "crossref"):
+        assert literature.search(provider, "study") == []
+    assert keys == ["openalex"]
+    assert calls == [("api.openalex.org", "Bearer fixture"), ("api.crossref.org", None)]

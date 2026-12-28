@@ -22,7 +22,7 @@
    </video>
    <p><a href="_static/videos/studio.mp4" download>下载本段 MP4</a> · 0:24</p>
 
-开发版演示，v0.1.0-alpha.2 暂未包含此功能。在问题草稿中选“浓度 × 时间”示例。核对 6 组、18 个独立样本和 36 个占用孔，再确认应用。见 :ref:`自然语言示例 <agent-plan>` 。
+在问题草稿中选“浓度 × 时间”示例。核对 6 组、18 个独立样本和 36 个占用孔，再确认应用。见 :ref:`自然语言示例 <agent-plan>` 。
 
 .. _video-stock:
 
@@ -37,7 +37,7 @@
    </video>
    <p><a href="_static/videos/stock.mp4" download>下载本段 MP4</a> · 0:26</p>
 
-开发版演示，v0.1.0-alpha.2 暂未包含此功能。新建练习项目，按 :doc:`formulation` 中的第一段示例填写库存和上限。预览后核对预计余量，应用并展开单板清单。
+新建练习项目，按 :doc:`formulation` 中的第一段示例填写库存和上限。预览后核对预计余量，应用并展开单板清单。
 
 .. _video-bulk:
 
@@ -52,7 +52,7 @@
    </video>
    <p><a href="_static/videos/bulk.mp4" download>下载本段 MP4</a> · 0:16</p>
 
-开发版演示，v0.1.0-alpha.2 暂未包含此功能。在默认的 12 孔板上批量选择 A 行，锁定后检查 4 个锁孔。跨板调整方法见 :doc:`plates` 。
+在默认的 12 孔板上批量选择 A 行，锁定后检查 4 个锁孔。跨板调整方法见 :doc:`plates` 。
 
 .. _video-report:
 

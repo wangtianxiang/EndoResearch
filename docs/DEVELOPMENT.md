@@ -194,13 +194,15 @@ python -m sphinx -W --keep-going -b html -d build/doctrees docs/user build/html
 python -m http.server --directory build/html 8000
 ```
 
-修改 UI 文字或 API 时核对示例、链接和结果。手册只引用公开资源，严禁将整个仓库复制到静态站点。合入 main 后发布工作流更新 gh-pages 根目录。不要直接编辑生成的 HTML。
+修改 UI 文字或 API 时核对示例、链接和结果。手册只引用公开资源，严禁将整个仓库复制到静态站点。合入 main 后发布工作流更新 gh-pages 根目录。不要直接编辑生成的 HTML。手册首页引导读者进入安装页，只有安装页提供版本链接。发布用校验和比对内容，避免时间戳相同且长度相同的文件漏更新。
+
+[手册策略](handbook_policy.py) 在 Sphinx 构建结束时检查表单、脚本和下载链接，按页加入 CSP。GitHub Pages 使用 HTML meta 策略，不能替代 HTTP 响应头中的框架嵌入限制。升级主题时逐项核对脚本和中文翻译逻辑，验证搜索、主题切换和录屏播放。不要为修复报错启用任意内联脚本或动态代码求值。
 
 ## 8. 发布 Windows 版本
 
 获得发布授权后，在任务分支同步 package.json、Tauri 配置、Cargo.toml 和 Cargo.lock 的版本。等 PR 自动合入并核对 main 验收后，给该提交推送版本标签。创建任何远端标签都会触发 [Windows release](../.github/workflows/release.yml)，含连字符的标签标为预发布。不要推送临时标签或移动已发布标签。
 
-工作流重新运行完整 CI，在 Windows 构建和冒烟测试通过后才处理该次制品。发布任务只接收扫描通过的安装包，再次核对清单和扫描返回的 SHA-256 后生成附件。发布成功后先下载校验，再通过 PR 将 README、手册首页及安装页指向具体版本的 GitHub Release 页面。请勿从手册直接链接 EXE 或使用不包含预发布版的 latest。保留手册根目录下的 Google 站点验证文件。
+工作流重新运行完整 CI，在 Windows 构建和冒烟测试通过后才处理该次制品。发布任务只接收扫描通过的安装包，再次核对清单和扫描返回的 SHA-256 后生成附件。发布成功后先下载校验，再通过 PR 将 README、手册安装页指向具体版本的 GitHub Release 页面。请勿从手册直接链接 EXE 或使用不包含预发布版的 latest。保留手册根目录下的 Google 站点验证文件。
 
 ### 发布前扫描
 

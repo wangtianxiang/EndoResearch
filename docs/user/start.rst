@@ -4,6 +4,8 @@
 安装 Windows 测试版
 --------------------------
 
+请先核对 :doc:`软件来源和维护者 <about>` 。以下链接前往项目在 GitHub 上的版本说明，点击后不会直接下载安装包。无需在本手册输入任何凭据。
+
 .. container:: download-windows
 
    `前往 GitHub 发布页查看 v0.1.0-alpha.3 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.3>`_

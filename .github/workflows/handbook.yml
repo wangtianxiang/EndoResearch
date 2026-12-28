@@ -32,10 +32,10 @@ jobs:
       - name: Verify site ownership file and release links
         run: |
           cmp docs/user/_verification/googleead242134e7cedf3.html build/html/googleead242134e7cedf3.html
-          for page in build/html/index.html build/html/start.html; do
-            grep -Fq "https://github.com/wangtianxiang/EndoResearch/releases/tag/" "$page"
-            if grep -Fq "/releases/download/" "$page"; then exit 1; fi
-          done
+          test -s build/html/about.html
+          grep -Fq 'Content-Security-Policy' build/html/index.html
+          grep -Fq 'https://github.com/wangtianxiang/EndoResearch/releases/tag/' build/html/start.html
+          python -m unittest discover -s tests -p test_handbook_policy.py
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -73,7 +73,7 @@ jobs:
             git fetch --depth=1 origin refs/heads/gh-pages
             git checkout -q -B gh-pages FETCH_HEAD
           fi
-          rsync -a --delete --exclude='.git' ../site/ ./
+          rsync -a --checksum --delete --exclude='.git' ../site/ ./
           git add --all -- .
           if ! git diff --cached --quiet; then
             git commit -m "Publish handbook for $GITHUB_SHA"

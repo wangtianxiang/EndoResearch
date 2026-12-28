@@ -260,3 +260,9 @@ python -m http.server --directory build/html 8000
 library 采用完整列表追加，已保存题录不能被替换或重排，允许修订作者登记的 status、locator。
 `[[ref:1]]` 绑定第一条题录。profile 约束由用户填写，保存模板来源与核对日期。
 `document_check` 检查漏引、复核状态、篇幅与必需章节，不对论断作真实性认证。导出时记录题录与版本对应关系。
+
+### 文献服务网络配置
+
+桌面、CLI 和 MCP 共用题录服务。默认直连。仅由受信任的宿主进程设置 `ENDORESEARCH_LITERATURE_NETWORK=system`，按机构要求配置 HTTPX 环境变量 `HTTPS_PROXY`、`NO_PROXY`、`SSL_CERT_FILE`。部分 MCP 客户端会过滤环境变量，需要显式传入配置。禁止从工具参数或项目文件读取网络设置。这项配置不改变模型服务网络设置。每次查询仍须确认，CLI 和 MCP 还须显式授予 `--allow-literature`。
+
+仅向 OpenAlex works 接口提交可选 Windows 普通凭据 `EndoResearch/openalex`。避免记录请求 URL、请求头或联系信息。自动化测试使用 MockTransport 和模拟凭据。获准联网后可核对 PMID 28792871 与 DOI 10.1056/nejmc1708004。额度耗尽时由用户决定是否改用其他服务，禁止自动转发查询。

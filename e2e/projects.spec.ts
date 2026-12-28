@@ -509,6 +509,14 @@ test("Agent creates a local manuscript, locks edits and exports an audited versi
   await paper.getByLabel("同意本次发送以上查询").check();
   await expect(paper.getByText("发送查询",{exact:true})).toBeEnabled();
   await paper.getByLabel("文献服务").selectOption("crossref");
+  await expect(paper.getByLabel("检索词")).toHaveValue("");
+  await paper.getByLabel("文献服务").selectOption("unpaywall");
+  await paper.getByLabel("DOI 空格 联系邮箱").fill("10.1234/test person@example.invalid");
+  await paper.getByLabel("同意本次发送以上查询").check();
+  await paper.getByLabel("文献服务").selectOption("openalex");
+  await expect(paper.getByLabel("检索词")).toHaveValue("");
+  await expect(paper.getByLabel("同意本次发送以上查询")).not.toBeChecked();
+  await expect(paper.getByText(/EndoResearch\/openalex/)).toBeVisible();
   await expect(paper.getByText("发送查询",{exact:true})).toBeDisabled();
   await paper.getByLabel(/本地导入题录/).setInputFiles("docs/user/examples/citations.json");
   await paper.getByText("加入文献库").click();

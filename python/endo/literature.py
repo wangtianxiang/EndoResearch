@@ -1,5 +1,6 @@
 """Opt-in metadata lookups. Matching an identifier does not verify a scientific claim."""
 from html import unescape
+import os
 import re
 from time import monotonic
 from urllib.parse import quote
@@ -21,10 +22,19 @@ UNPAYWALL = "https://api.unpaywall.org/v2/"
 
 
 def _fetch(url, params=None, *, article=False):
-    # No ambient proxy, auth, redirects, archives, browser cookies or project context.
-    with httpx.Client(trust_env=False, follow_redirects=False, timeout=httpx.Timeout(10, connect=5),
-                      limits=httpx.Limits(max_connections=1), headers={
-                          "Accept-Encoding": "identity", "User-Agent": "EndoResearch/1.0"}) as client:
+    # Only the host can opt in to its managed proxy and CA settings.
+    network = os.environ.get("ENDORESEARCH_LITERATURE_NETWORK", "direct")
+    if network not in ("system", "direct"):
+        raise ValueError
+    headers = {"Accept-Encoding": "identity", "User-Agent": "EndoResearch/1.0"}
+    if url == OPENALEX:
+        from .credentials import credential
+        key = credential("openalex")
+        if key:
+            headers["Authorization"] = "Bearer " + key
+    with httpx.Client(trust_env=network == "system", follow_redirects=False,
+                      timeout=httpx.Timeout(15, connect=6),
+                      limits=httpx.Limits(max_connections=1), headers=headers) as client:
         deadline = monotonic() + 18
         with client.stream("GET", url, params=params) as response:
             response.raise_for_status()
@@ -191,12 +201,33 @@ def _clean(value):
     return value.strip()
 
 
+def _failure(exc, default):
+    # URLs can contain search terms or contact details. Never return server messages.
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code == 429:
+            if exc.request.url.host == "api.openalex.org":
+                return "OpenAlex 请求受限或额度耗尽。请稍后重试、配置个人额度或手动改选其他数据库。"
+            return "文献服务请求过于频繁，请稍后重试。"
+        if code in (401, 403):
+            return "服务拒绝访问，请核实公开访问权限、凭据和机构网络设置。"
+        if code == 404:
+            return "服务未找到该记录。请核对标识符或公开库编号。"
+        if code >= 500:
+            return "文献服务暂时不可用，请稍后重试。"
+    if isinstance(exc, httpx.TimeoutException):
+        return "文献服务响应超时，请稍后重试。"
+    if isinstance(exc, (httpx.NetworkError, httpx.ProxyError)):
+        return "无法连接文献服务。请检查网络、证书和代理设置，详见手册的文献与投稿章节。"
+    return default
+
+
 def search(provider, query):
     """Send only the confirmed query to one provider. Zotero accepts public user ID only."""
     try:
         return [r for r in _lookup(provider, _clean(query)) if r]
-    except Exception:
-        raise ValueError("未能检索文献。请核对来源、输入、访问权限和网络，稍后重试。") from None
+    except Exception as exc:
+        raise ValueError(_failure(exc, "未能检索文献。请核对来源、输入、访问权限和网络，稍后重试。")) from None
 
 
 def verify(identifier):
@@ -212,6 +243,6 @@ def verify(identifier):
             records = _pubmed([pmid])
             if len(records) == 1 and records[0] and records[0].get("PMID") == pmid:
                 return records[0]
-    except Exception:
-        pass
-    raise ValueError("无法核对该 DOI 或 PMID 的元数据。请检查标识符、网络与服务可用性。")
+    except Exception as exc:
+        raise ValueError(_failure(exc, "无法核对该 DOI 或 PMID 的元数据。请检查标识符和服务可用性。")) from None
+    raise ValueError("未找到标识符完全匹配的题录，请核对 DOI 或 PMID。")

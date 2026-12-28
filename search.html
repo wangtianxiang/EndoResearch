@@ -2,17 +2,18 @@
 <!DOCTYPE html>
 
 
-<html lang="zh-CN" data-content_root="./" >
+<html lang="zh-CN" data-content_root="./" data-theme="auto">
 
-  <head>
+  <head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-7j/92M1K9hmSfxv/qWvZL/LQn62f4Y/8W+RI5vguQkE=' 'sha256-P1Gd/Wqjqq8uduID7MOciZi3jIWvAuyCldpRMjsiEjw=' 'sha256-mNyD6WQ4vKGmtbf2Mk6RMjMo7k6Ib4wzc6b1fvYgVHE='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'">
+
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>搜索 - EndoResearch 使用手册</title>
   
   
   
   <script data-cfasync="false">
-    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
-    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
   </script>
   <!--
     this give us a css class that will be invisible only if js is disabled
@@ -45,6 +46,8 @@
   <script src="_static/searchtools.js"></script>
   <script src="_static/language_data.js"></script>
   <script src="searchindex.js"></script>
+    <link rel="icon" href="_static/mark.svg"/>
+    <link rel="author" title="关于此文档" href="about.html" />
     <link rel="search" title="搜索" href="#" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="zh-CN"/>
@@ -52,7 +55,7 @@
   </head>
   
   
-  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="auto">
 
   
   
@@ -204,6 +207,13 @@
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="help.html">
     帮助
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="about.html">
+    关于项目
   </a>
 </li>
 
@@ -389,6 +399,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="about.html">
+    关于项目
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="security.html">
     安全与校验
   </a>
@@ -531,11 +548,20 @@
   
     <div class="footer-items__start">
       
+        <div class="footer-item"><div class="project-footer">
+  <a href="about.html">项目与维护者</a> ·
+  <a href="start.html">安装入门</a> ·
+  <a href="security.html">安全说明</a> ·
+  <a href="privacy.html">隐私政策</a> ·
+  <a href="https://github.com/wangtianxiang/EndoResearch/issues">公开反馈</a>
+  <p>仅供科研使用。本站不收集密码、API 密钥或支付信息。</p>
+</div></div>
+      
         <div class="footer-item">
 
   <p class="copyright">
     
-      © Copyright EndoResearch.
+      © Copyright EndoResearch Contributors.
       <br/>
     
   </p>

@@ -57,10 +57,7 @@ const Documentation = {
 
   addTranslations: (catalog) => {
     Object.assign(Documentation.TRANSLATIONS, catalog.messages);
-    Documentation.PLURAL_EXPR = new Function(
-      "n",
-      `return (${catalog.plural_expr})`
-    );
+    Documentation.PLURAL_EXPR = () => 0;
     Documentation.LOCALE = catalog.locale;
   },
 

@@ -552,6 +552,19 @@
 <li><p>Zotero 输入公开用户库的数字 ID。只读公开条目，无双向同步。</p></li>
 <li><p>Unpaywall 输入 DOI、一个空格和联系邮箱。该邮箱也会发送给服务。开放获取标记不代表已阅读或下载全文。</p></li>
 </ul>
+<section id="id5">
+<h3>查不到文献时<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p>先用“核对 DOI 或 PMID”查一个已知编号，例如 PMID <code class="docutils literal notranslate"><span class="pre">28792871</span></code> 。核对预览中的 DOI 是否为 <code class="docutils literal notranslate"><span class="pre">10.1056/nejmc1708004</span></code> 。点击“加入文献库”，在所需章节插入引文，再保存新版本。</p></li>
+<li><p>结果为空时，缩短关键词或核对编号。服务限流时稍后再试，也可手动改选数据库并重新确认。切换前请清除上一次的联系邮箱。</p></li>
+<li><p>如果机构网络禁止直接访问，联系信息部门确认代理与证书设置。也可从数据库导出 RIS 文件后本地导入。不要关闭证书验证。</p></li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">备注</p>
+<p>以下改进尚未包含在第三个 alpha 安装包中。开发版切换服务时会清空查询和授权。需要机构代理时，可由管理员为启动程序设置 <code class="docutils literal notranslate"><span class="pre">ENDORESEARCH_LITERATURE_NETWORK=system</span></code> 并配置受信任的 HTTPS 代理。重启后生效，移除该变量恢复直连。</p>
+<p>如果 OpenAlex 提示额度耗尽，可在 Windows 的“凭据管理器 → Windows 凭据 → 添加普通凭据”中，将地址设为 <code class="docutils literal notranslate"><span class="pre">EndoResearch/openalex</span></code> ，用户名填自己的账户名，密码填个人 OpenAlex API 密钥。仅在可信电脑上操作。使用个人额度可能产生费用，删除该条凭据可恢复匿名检索。请勿将密钥填入检索框。</p>
+</div>
+</section>
 </section>
 <section id="agent">
 <h2>让 Agent 审阅一个段落<a class="headerlink" href="#agent" title="Link to this heading">#</a></h2>
@@ -562,8 +575,8 @@
 <p>检查完整预览。当前章节、指标、手填文献，以及章节中引用条目的题名和编号可能发给所选模型。文献库的摘要和复核笔记不会自动附上。请先去除敏感信息。服务设置见 <a class="reference internal" href="agent.html"><span class="doc">用 Agent 描述任务</span></a> 。</p>
 <p>同意发送并请求建议后，对照作者原稿检查意见。审阅预设仅用于查看意见。需要改写时可另选引言、讨论或摘要，重新确认发送，逐条核对保留的数值和引文标记。采用建议后仍需保存，随后可与上一版比较。模型不能仅凭题名判断原文是否支持主张。</p>
 </section>
-<section id="id5">
-<h2>设置目标期刊<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
+<section id="id6">
+<h2>设置目标期刊<a class="headerlink" href="#id6" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p>展开 <span class="guilabel">投稿模板与格式检查</span> 。选择或输入期刊。查阅对应文章类型的最新作者指南，填写网址、核对日期、Word 西文字体、字号、行距和引文格式。候选期刊名称仅供输入方便，没有预先核实的官方限额。</p></li>
 <li><p>按指南填写上限。0 表示关闭该项检查。必需章节可填 <code class="docutils literal notranslate"><span class="pre">Funding,Data</span> <span class="pre">availability,Conflicts</span> <span class="pre">of</span> <span class="pre">interest</span></code> 等与正文一致的标题。保存后用“添加章节”逐项补全，核对作者贡献、伦理、知情同意与 AI 披露要求。不要让模型编造审批编号。</p></li>
@@ -622,9 +635,12 @@
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">从一条引文开始</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">从文献管理软件导入</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">可选的在线查找</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">可选的在线查找</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">查不到文献时</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agent">让 Agent 审阅一个段落</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">设置目标期刊</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">设置目标期刊</a></li>
 </ul>
   </nav></div>
 

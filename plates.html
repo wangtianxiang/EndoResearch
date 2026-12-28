@@ -45,7 +45,7 @@
     <script src="_static/translations.js?v=beaddf03"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'plates';</script>
     <link rel="search" title="搜索" href="search.html" />
-    <link rel="next" title="qPCR 导入、质控与归一化" href="qpcr.html" />
+    <link rel="next" title="配液、库存与浓度核对" href="formulation.html" />
     <link rel="prev" title="文献与投稿" href="literature.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="zh-CN"/>
@@ -174,6 +174,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="formulation.html">
+    配液与浓度核对
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="qpcr.html">
     qPCR
@@ -350,6 +357,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="formulation.html">
+    配液与浓度核对
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="qpcr.html">
     qPCR
   </a>
@@ -491,6 +505,7 @@
                   
   <section id="id1">
 <h1>实验分组与板孔设计<a class="headerlink" href="#id1" title="Link to this heading">#</a></h1>
+<p>新版工作台可从 <a class="reference internal" href="agent.html#agent-plan"><span class="std std-ref">自然语言示例</span></a> 开始。普通模式的排板需求与 Agent 模式共用同一份问题草稿。新版功能尚未包含在 v0.1.0-alpha.2。</p>
 <section id="id2">
 <h2>先在普通模式完成设计<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
@@ -503,20 +518,30 @@
 修改组名后可比较原有样本 ID，确认引用关系。</p>
 </section>
 <section id="id3">
-<h2>读懂一块板<a class="headerlink" href="#id3" title="Link to this heading">#</a></h2>
+<h2>多因素、随机化与模板<a class="headerlink" href="#id3" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>在 <span class="guilabel">分组独立设置 · 样本数、复孔与前缀</span> 为个别组覆盖全局设置。留空使用默认值。每组 1 至 100 个独立样本，每个样本 1 至 12 个技术复孔。</p></li>
+<li><p>展开 <span class="guilabel">多因素分组与排板限制</span> 。在现有四组上点 <span class="guilabel">添加因素</span> ，名称写“批次”，水平写“甲，乙”。点 <span class="guilabel">预览手动方案</span> ，应出现 8 组。可继续添加其他因素，交叉后至多 32 组。确认后若想修改同名因素，先撤销回到基础分组。</p></li>
+<li><p>选择随机排板时记录种子。相同版本、相同样本顺序、板型、限制、锁孔和种子可复现随机位置。切换种子可比较另一种布局。随机化无法保证每块板的组别均衡。</p></li>
+<li><p>用 <span class="guilabel">复孔分布</span> 选择不限制、同板或分散到不同板。分散可能增加所需板数。避开边缘孔会预留整圈，6 孔板将没有可用孔。</p></li>
+<li><p>已确认的排板可在 <span class="guilabel">本项目排板模板</span> 中输入名称并保存。点 <span class="guilabel">查看模板</span> ，按名称和修订选择预览。沿用原分组、孔位、锁孔和配液设置。应用时清空库存与测量输入，请重新填写并确认溶解度依据仍然适用。</p></li>
+</ol>
+</section>
+<section id="id4">
+<h2>读懂一块板<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
 <p>在 <span class="guilabel">培养板</span> 通过下拉框切换板号。<span class="guilabel">均衡排板</span> 侧重组别分布，<span class="guilabel">顺序排板</span> 按顺序排列。
 左上角为 A1。颜色对应上方组别图例，G2-3 表示第 2 组第 3 个样本。点击孔位或用 Tab 定位后按 Enter，
 可在下方看到板号、坐标、组名、重复序号和完整 ID。密集板可用缩放滑块和独立滚动区。</p>
-<figure class="align-default" id="id7">
+<figure class="align-default" id="id9">
 <a class="reference internal image-reference" href="_images/plate.png"><img alt="十二孔板选中左上角 A1，板下显示对应样本编号与配液汇总" src="_images/plate.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">绿色外圈表示当前选中的孔。找样本时读板图下方的编号，颜色只用来区分组别。图中为软件示例值。</span><a class="headerlink" href="#id7" title="Link to this image">#</a></p>
+<p><span class="caption-text">绿色外圈表示当前选中的孔。找样本时读板图下方的编号，颜色只用来区分组别。图中为软件示例值。</span><a class="headerlink" href="#id9" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
-<section id="id4">
-<h2>交换、锁定和撤销<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<section id="id5">
+<h2>交换、锁定和撤销<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p>先在练习项目记下两个孔位的样本 ID。选第一个孔，点 <span class="guilabel">设为交换起点</span> 。</p></li>
 <li><p>选第二个孔，必要时先切换到另一块板。检查起点提示，点 <span class="guilabel">确认交换</span> 或 <span class="guilabel">取消交换</span> 。同一块板也可拖放交换。</p></li>
@@ -528,14 +553,22 @@
 <p>板型或样本变化可能使旧布局失效。出现“培养板需要重新排布”时，核对设计后再决定是否确认。确认重新排板会清除旧位置和锁孔。</p>
 </div>
 </section>
-<section id="id5">
-<h2>查看汇总与导出<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
+<section id="id6">
+<h2>批量调整与双板对比<a class="headerlink" href="#id6" title="Link to this heading">#</a></h2>
+<p>观看 <a class="reference internal" href="videos.html#video-bulk"><span class="std std-ref">批量操作录屏</span></a> 。打开 <span class="guilabel">批量选择</span> 后，逐孔点击、拖动框选，或用板下的行字母和列号选择整行、整列。
+核对已选清单再点 <span class="guilabel">批量锁定</span> 或 <span class="guilabel">批量解锁</span> 。预留孔不能选取。</p>
+<p>点击 <span class="guilabel">设为批量起点</span> ，在同板或 <span class="guilabel">对比双板</span> 中选择等量目标，按列表核对一一对应的地址。
+<span class="guilabel">批量交换</span> 要求两组选区不重叠。<span class="guilabel">分配到目标孔</span> 允许重叠，被替换的样本将按顺序回填到腾出的孔。
+操作后核对原位置和新位置，撤销一次可恢复整批。</p>
+</section>
+<section id="id7">
+<h2>查看汇总与导出<a class="headerlink" href="#id7" title="Link to this heading">#</a></h2>
 <p><span class="guilabel">配液与用量</span> 可切换本板单次、全部板单次和全部板累计。查看表头单位、次数和警告；如有校验错误，修正设计后再导出。
 在本板单次视图点 <span class="guilabel">导出本板 SVG / PDF / CSV</span> ，在提示的目录找到
 <code class="docutils literal notranslate"><span class="pre">layout.svg</span></code> 、<code class="docutils literal notranslate"><span class="pre">layout.pdf</span></code> 和 <code class="docutils literal notranslate"><span class="pre">summary.csv</span></code> 。单独导出配液单时请核对当前汇总范围。</p>
 </section>
-<section id="id6">
-<h2>区分培养板与检测板<a class="headerlink" href="#id6" title="Link to this heading">#</a></h2>
+<section id="id8">
+<h2>区分培养板与检测板<a class="headerlink" href="#id8" title="Link to this heading">#</a></h2>
 <p>展开 <span class="guilabel">qPCR 实验设计与排板</span> 可查看独立的 96 或 384 孔检测板。
 按现有方案核对目标基因、内参范围、技术复孔以及 NTC（无模板对照）字段。点选检测孔查看角色、样本 ID 和复孔序号。
 下方的 <span class="guilabel">本板 Master Mix</span> 与 <span class="guilabel">全部板模板余额</span> 用于核对当前设计，留意缺口和容量警告。</p>
@@ -564,11 +597,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="qpcr.html"
+       href="formulation.html"
        title="下一页">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">下一页</p>
-        <p class="prev-next-title">qPCR 导入、质控与归一化</p>
+        <p class="prev-next-title">配液、库存与浓度核对</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -592,10 +625,12 @@
   <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">先在普通模式完成设计</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">读懂一块板</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">交换、锁定和撤销</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">查看汇总与导出</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">区分培养板与检测板</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">多因素、随机化与模板</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">读懂一块板</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">交换、锁定和撤销</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">批量调整与双板对比</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">查看汇总与导出</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">区分培养板与检测板</a></li>
 </ul>
   </nav></div>
 

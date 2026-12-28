@@ -175,6 +175,13 @@
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
 <li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="formulation.html">
+    配液与浓度核对
+  </a>
+</li>
+
+
+<li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="qpcr.html">
     qPCR
   </a>
@@ -350,6 +357,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="formulation.html">
+    配液与浓度核对
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="qpcr.html">
     qPCR
   </a>
@@ -492,7 +506,41 @@
   <section id="agent">
 <h1>用 Agent 描述任务<a class="headerlink" href="#agent" title="Link to this heading">#</a></h1>
 <p>想看实际操作，请打开 <a class="reference internal" href="videos.html"><span class="doc">视频教程</span></a> 。写论文或生成组会幻灯片，请阅读 <a class="reference internal" href="reports.html"><span class="doc">从统计结果生成报告和论文</span></a> 。</p>
-<p>打开项目，切换到 <span class="guilabel">Agent 模式</span> 。第一次使用且没有模型账号时，直接从 <a class="reference internal" href="#offline-demo"><span class="std std-ref">离线练习</span></a> 开始。需要用自己的话提问时，请先确认已配置在线服务。</p>
+<p>打开项目，切换到 <span class="guilabel">Agent 模式</span> 。第一次使用且没有模型账号时，直接从 <a class="reference internal" href="#offline-demo"><span class="std std-ref">离线练习</span></a> 开始。新版排板助手可以直接离线理解常用的中文排板要求。开放式问答需配置在线服务。</p>
+<section id="agent-plan">
+<span id="id1"></span><h2>用一句话预览排板<a class="headerlink" href="#agent-plan" title="Link to this heading">#</a></h2>
+<p>在开发版新建一个练习项目，观看 <a class="reference internal" href="videos.html#video-studio"><span class="std std-ref">排板录屏</span></a> 。在 <strong>问题草稿</strong> 中输入以下合成示例，或点 <span class="guilabel">浓度 × 时间</span> 填入示例。示例会替换现有问题草稿。</p>
+<blockquote>
+<div><p>按浓度0、5、10 μM和时间6、24 h交叉分组，每组3个样本，2个复孔，96孔板，随机种子42，避开边缘孔</p>
+</div></blockquote>
+<ol class="arabic simple">
+<li><p>保持 <span class="guilabel">本地解析 · 离线</span> ，等待草稿自动保存。点 <span class="guilabel">生成排板预览</span> 。只保存草稿不会改变排板。</p></li>
+<li><p>核对表格与原话。三档浓度与两个时间点交叉为 6 组，每组 3 个独立样本，共 18 个独立样本。每个样本两个技术复孔，共占 36 孔。外圈留空后有 60 个可用孔，剩余 24 个。</p></li>
+<li><p>在预览图上移动鼠标，按孔位查看样本和重复编号。未指定的参数来自当前项目。检查库存和溶解度提示，缺少资料时只能规划孔位，不应据此配液。</p></li>
+<li><p>发现问题点 <span class="guilabel">放弃预览</span> ，修改草稿后重新生成。核对无误点 <span class="guilabel">确认应用排板</span> 。在培养板中点孔看样本 ID，切回普通模式可查看分组表。需要回退时立即点 <span class="guilabel">撤销上次操作</span> 。</p></li>
+<li><p>已有锁孔时，先核实是否能保留；项目被他人或其他工具更新后，要按最新修订重新预览。执行前继续 <a class="reference internal" href="formulation.html"><span class="doc">配液、库存与浓度核对</span></a> 。</p></li>
+</ol>
+<figure class="align-default" id="id6">
+<a class="reference internal image-reference" href="_images/studio.webp"><img alt="排板助手显示六组、十八个样本、三十六个孔及待复核的库存资料" src="_images/studio.webp" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">左边的数字对应表格的组别。先看组别和数量，再核对底部提示。</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+<p><strong>各组样本数不同</strong>　将组名、终浓度、组内样本数和前缀按相同顺序写出。例如以下设计包含 12 个独立样本，占 24 孔。</p>
+<blockquote>
+<div><p>对照组、低剂量组、高剂量组，终浓度0、5、10 μM，每组样本数分别为3、4、5，样本前缀CT、L、H，2个技术重复，24孔板，随机种子42</p>
+</div></blockquote>
+<p><strong>只调整板位</strong>　不更换组别时，可沿用已保存的组。各组单独设置的复孔数优先于全局值。</p>
+<blockquote>
+<div><p>沿用当前分组，24孔板，每个样本2个技术重复，分散到不同板，随机种子17</p>
+</div></blockquote>
+<p><strong>没有得到预期的预览</strong>　离线解析识别有限的中文表达。请用逗号分开要求，写清单位，把希望固定的位置改为 <a class="reference internal" href="plates.html"><span class="doc">手动锁孔</span></a> 。
+也可以选 Codex 或 DeepSeek 改写。每次生成前确认发送范围，服务将收到整段草稿和改写指令，不会自动附上项目文件。
+请对照原话逐项核实改写后的数字、单位和限制。改写结果仍由本地服务解析、计算和校验，不会自动应用。</p>
+</section>
+<section id="id2">
+<h2>其他助手入口<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
 <colgroup>
 <col style="width: 25.0%" />
@@ -521,8 +569,9 @@
 </tbody>
 </table>
 </div>
-<section id="id1">
-<h2>练习一　自然语言提问<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+</section>
+<section id="id3">
+<h2>练习一　自然语言提问<a class="headerlink" href="#id3" title="Link to this heading">#</a></h2>
 <p>在 <span class="guilabel">问题草稿</span> 中写明对象、任务和希望的返回格式。可以这样提问。</p>
 <blockquote>
 <div><p>请查询当前项目的独立样本总数。只返回总数和数据来源。如果无法调用工具，请明确说无法核实，不要猜测。</p>
@@ -538,14 +587,14 @@
 也可授权“本次问题与培养板总数”。每次最多回传一种数量，模型不能直接改项目、读取整张数据表或替你批准分析。</p>
 </section>
 <section id="offline-demo">
-<span id="id2"></span><h2>练习二　离线操作与批准<a class="headerlink" href="#offline-demo" title="Link to this heading">#</a></h2>
+<span id="id4"></span><h2>练习二　离线操作与批准<a class="headerlink" href="#offline-demo" title="Link to this heading">#</a></h2>
 <p>没有模型账号也能练习。在合成项目中输入“查看第一块板的首孔”，选择 <span class="guilabel">离线模拟</span> 和工具 <span class="guilabel">查看孔板</span> ，板 ID 填 <code class="docutils literal notranslate"><span class="pre">plate01</span></code> ，点 <span class="guilabel">运行模拟</span> 。
 对话会显示首孔 A1 的样本 ID 或空孔。离线模式将文字保存为操作说明，实际任务由工具选择框决定。</p>
-<figure class="align-default" id="id4">
+<figure class="align-default" id="id7">
 <a class="reference internal image-reference" href="_images/agent.png"><img alt="离线模拟查看 plate01，浅色回复框显示首孔 A1 和样本编号" src="_images/agent.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">浅色框上方是你的问题，下面一行是结果。将 A1 的编号与普通模式下同一项目的 A1 对照。每个项目的编号不同。</span><a class="headerlink" href="#id4" title="Link to this image">#</a></p>
+<p><span class="caption-text">浅色框上方是你的问题，下面一行是结果。将 A1 的编号与普通模式下同一项目的 A1 对照。每个项目的编号不同。</span><a class="headerlink" href="#id7" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>选择 <span class="guilabel">交换孔位</span> 时，先核对起点、终点和待批准修订。点 <span class="guilabel">取消操作</span> 可放弃，只有 <span class="guilabel">批准此操作</span> 才会提交。
@@ -553,8 +602,8 @@
 <p><span class="guilabel">放大工作区</span> 可查看共享编辑器，<span class="guilabel">返回对话</span> 可继续提问。
 <span class="guilabel">在工作台打开</span> 返回普通模式。旧消息保留当时修订，出现“有新版本”时点 <span class="guilabel">查看当前项目版本</span> 核对。</p>
 </section>
-<section id="id3">
-<h2>配置在线提供方<a class="headerlink" href="#id3" title="Link to this heading">#</a></h2>
+<section id="id5">
+<h2>配置在线提供方<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
 <p>在 Windows 凭据管理器的 <strong>Windows 凭据 → 添加普通凭据</strong> 中，地址填 <code class="docutils literal notranslate"><span class="pre">EndoResearch/codex</span></code> 或 <code class="docutils literal notranslate"><span class="pre">EndoResearch/deepseek</span></code> ，用户名填本机标识，密码栏填相应服务的 API 密钥。
 Codex 还需要安装可信的 Codex CLI，确保 <code class="docutils literal notranslate"><span class="pre">codex.exe</span></code> 在 PATH 中。更改后重启应用。</p>
 <div class="admonition warning">
@@ -627,9 +676,11 @@ Codex 还需要安装可信的 Codex CLI，确保 <code class="docutils literal 
   </div>
   <nav class="bd-toc-nav page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="visible nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">练习一　自然语言提问</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#agent-plan">用一句话预览排板</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">其他助手入口</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">练习一　自然语言提问</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#offline-demo">练习二　离线操作与批准</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">配置在线提供方</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">配置在线提供方</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#codex">外部 Codex 连接本地项目</a></li>
 </ul>
   </nav></div>

@@ -3,7 +3,7 @@ EndoResearch 使用手册
 
 .. container:: download-windows
 
-   `前往 GitHub 发布页查看 v0.1.0-alpha.2 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.2>`_
+   `前往 GitHub 发布页查看 v0.1.0-alpha.3 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.3>`_
 
    Windows 64 位 · 未签名测试版 · :doc:`安全与校验 <security>` · :doc:`privacy`
 
@@ -15,7 +15,7 @@ EndoResearch 使用手册
 
 .. note::
 
-   新版排板助手、批量选孔和浓度核对在开发版中提供。上方 v0.1.0-alpha.2 安装包尚未包含这些功能。
+   v0.1.0-alpha.3 新增 :ref:`Agent 自然语言排板 <agent-plan>` 、批量选孔和 :doc:`配液与浓度核对 <formulation>` 。可跟随 :ref:`排板录屏 <video-studio>` 练习。
 
 .. container:: routes
 

@@ -6,11 +6,11 @@
 
 .. container:: download-windows
 
-   `前往 GitHub 发布页查看 v0.1.0-alpha.2 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.2>`_
+   `前往 GitHub 发布页查看 v0.1.0-alpha.3 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.3>`_
 
    Windows 64 位 · 未签名测试版 · :doc:`安全与校验 <security>` · :doc:`privacy`
 
-本版新增 :doc:`omics` 、 :doc:`reports` 和 :doc:`literature` 。可跟着 :doc:`videos` 练习。
+本版新增 :doc:`板孔工作台 <plates>` 和 :ref:`Agent 自然语言排板 <agent-plan>` 。可跟着 :ref:`排板录屏 <video-studio>` 练习。
 
 #. 在 Windows 的 **设置 → 系统 → 系统信息** 中查看“系统类型”。请使用基于 x64 的 64 位 Windows 电脑。单位管理的电脑请先确认安装权限。
 #. 若浏览器或安全软件显示风险警告，请停止下载和安装。确认可访问后，在 GitHub 发布页核对仓库和版本，在 **Assets（附件）** 中找到 **EndoResearch-Windows-x64-setup.exe** 和 **SHA256SUMS.txt** 。无需下载源代码。

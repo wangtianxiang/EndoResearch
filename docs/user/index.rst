@@ -1,17 +1,13 @@
 EndoResearch 使用手册
 ================================
 
-.. container:: download-windows
-
-   `前往 GitHub 发布页查看 v0.1.0-alpha.3 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.3>`_
-
-   Windows 64 位 · 未签名测试版 · :doc:`安全与校验 <security>` · :doc:`privacy`
-
 .. container:: intro
 
-   **Windows x64 · 中文桌面版**
+   **面向内分泌与代谢研究人员的 Windows 桌面工作站**
 
    用一个合成项目练习分组、排板、数据复核和绘图。普通模式可以离线完成整个流程，无需模型账号。
+
+   本站只提供手册、示例和录屏，无需登录或付款。请勿在网页输入密码或密钥。了解 :doc:`项目来源与维护者 <about>` 。
 
 .. note::
 
@@ -72,5 +68,6 @@ EndoResearch 使用手册
    组学分析 <omics>
    统计与绘图 <statistics>
    帮助 <help>
+   关于项目 <about>
    安全与校验 <security>
    隐私政策 <privacy>

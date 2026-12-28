@@ -97,7 +97,13 @@
 配置在线提供方
 -------------------------
 
-在 Windows 凭据管理器的 **Windows 凭据 → 添加普通凭据** 中，地址填 ``EndoResearch/codex`` 或 ``EndoResearch/deepseek`` ，用户名填本机标识，密码栏填相应服务的 API 密钥。
+**可选设置，仅在自己的 Windows 电脑上操作。** 本网页没有密钥输入框。使用离线排板、查看样本或分析数据可以跳过本节。
+
+#. 确认你有权使用相应模型服务。在 Windows 开始菜单中搜索并打开系统自带的“凭据管理器”。
+#. 选择“Windows 凭据 → 添加普通凭据”。按服务选择本地条目名 ``EndoResearch/codex`` 或 ``EndoResearch/deepseek`` ，用户名使用本机标识。
+#. 仅在这个 Windows 系统对话框的密码栏保存对应服务的 API 密钥。不要使用个人登录密码，也不要将密钥粘贴到手册搜索框、问题草稿、聊天或反馈页面。删除方法见 :doc:`privacy` 。
+
+
 Codex 还需要安装可信的 Codex CLI，确保 ``codex.exe`` 在 PATH 中。更改后重启应用。
 
 .. warning::

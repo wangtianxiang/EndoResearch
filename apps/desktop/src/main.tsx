@@ -1,3 +1,4 @@
+import { PlatePlanner } from "./PlatePlanner";
 import { Manuscripts } from "./Manuscripts";
 import { Assistant } from "./Assistant";
 import { Omics } from "./Omics";
@@ -43,13 +44,23 @@ function App() {
   const [title, setTitle] = useState("");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const locked = busy || saving || dirty || !!store.conflict;
+  const planner = project && <PlatePlanner key={project.id + JSON.stringify(project.design.plan)} id={project.id} revision={project.revision}
+    design={project.design} ready={!!project.layout} prompt={draft} assistant={assistant} wait={setInFlight}
+    disabled={locked || inFlight} blocked={inFlight || busy} edit={text => edit({...fields,draft:text})}
+    apply={async (proposal,digest) => {
+      const ok = await select({op:"plate.apply",id:project.id,revision:project.revision,proposal,digest});
+      if (ok) {
+        showPanel(true);
+        requestAnimationFrame(() => document.getElementById("board")?.scrollIntoView({block:"start"}));
+      }
+    }} />;
 
   return <>
     <header>
       <strong><FlaskConical /> EndoResearch</strong>
       <nav aria-label="工作模式">
         <button disabled={inFlight} aria-pressed={!assistant} onClick={() => { expand(false); setAssistant(false); }}><LayoutGrid />普通模式</button>
-        <button aria-pressed={assistant} onClick={() => setAssistant(true)}><Bot />Agent 模式</button>
+        <button disabled={inFlight} aria-pressed={assistant} onClick={() => setAssistant(true)}><Bot />Agent 模式</button>
       </nav>
       <span><ShieldCheck /> 本地项目</span>
     </header>
@@ -98,13 +109,22 @@ function App() {
           </> : dirty && <button onClick={store.resume}>重试保存</button>}
         </div>}
       </section>}
-      <div className={assistant && wide ? "wide-workspace" : assistant && project && panel ? "split-workspace" : ""}>
+      {project && !assistant && <nav className="plate-nav" aria-label="排板流程">
+        {["实验分组","配液参数","Agent 排板","孔位调整","用量与清单"].map((label,i) =>
+          <button key={label} onClick={() => {
+            const node = document.querySelector([".overrides",".mix-fields","#planner","#board",".mix-summary"][i]);
+            if (node instanceof HTMLDetailsElement) node.open=true;
+            node?.scrollIntoView({block:"start"});
+          }}>{i+1} · {label}</button>)}
+      </nav>}
+      <div className={assistant && wide ? "wide-workspace" : assistant && project && panel ? "split-workspace" : project && !assistant ? "plate-studio" : ""}>
       {assistant ? <section hidden={wide}>
         <Bot className="symbol" />
         <h1>研究助手</h1>
         <p>{project ? "仅在确认发送后才会向所选服务提交问题。" : "尚未连接模型。请先新建或打开项目。"}</p>
         <label htmlFor="prompt">问题草稿</label>
         <textarea id="prompt" disabled={busy || inFlight} maxLength={10000} rows={4} value={draft} onChange={e => edit({ ...fields, draft: e.target.value })} />
+        {planner}
         <small>当前实验 · {name.trim() || "未命名"}</small>
         {project && <button disabled={locked || inFlight} onClick={() => {
           window.dispatchEvent(new Event("endo:draft")); navigate("papers");
@@ -117,15 +137,20 @@ function App() {
         <h1>实验工作台</h1>
         <p>{project ? "实验名称和问题草稿自动保存在本机。" : "当前草稿尚未关联项目，关闭窗口后将清空。"}</p>
         <label htmlFor="experiment">实验名称</label>
-        <input disabled={busy} id="experiment" placeholder="例如：代谢研究预实验" maxLength={100}
+        <input disabled={busy || inFlight} id="experiment" placeholder="例如：代谢研究预实验" maxLength={100}
           value={name} onChange={e => edit({ ...fields, name: e.target.value })} />
-        {project && fields.design && <DesignEditor design={fields.design} disabled={busy}
+        {project && fields.design && <DesignEditor design={fields.design} disabled={busy || inFlight}
           roster={dirty || saving ? undefined : project.roster}
           change={design => edit({ ...fields, design })} />}
-        <button className="primary" onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
+        <button className="primary" disabled={inFlight} onClick={() => setAssistant(true)}>前往研究助手 <ArrowRight /></button>
       </section>}
       <div hidden={assistant && !panel}>
       {assistant && wide && <button className="primary" id="restore" onClick={() => navigate("enlarge")}>返回对话</button>}
+      {!assistant && planner}
+      {project && project.design && <div id="board" hidden={dirty || saving}>
+        <PlateEditor key={project.id} project={project} design={project.design} disabled={locked || inFlight}
+          act={action => void select({ ...action, id: project.id, revision: project.revision })} />
+      </div>}
       {project && fields.design && <div>
         <Manuscripts key={"papers-" + project.id} id={project.id} revision={project.revision}
           disabled={locked || inFlight} assistant={assistant} prompt={draft} />
@@ -133,10 +158,7 @@ function App() {
         <Qpcr key={project.id} id={project.id} revision={project.revision} design={fields.design}
           roster={project.roster} pending={locked || inFlight} disabled={busy || inFlight} change={design => edit({ ...fields, design })} />
       </div>}
-      {project && project.design && <div hidden={dirty || saving}>
-        <PlateEditor key={project.id} project={project} design={project.design} disabled={locked || inFlight}
-          act={action => void select({ ...action, id: project.id, revision: project.revision })} />
-      </div>}
+
       </div>
       </div>
     </main>

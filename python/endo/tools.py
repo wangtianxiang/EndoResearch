@@ -52,6 +52,11 @@ TOOLS = {
     "project_changes": Tool("project.changes", "project.changes", ("after",)),
     "sample_list": Tool("sample.list", "open"),
     "experiment_update": Tool("experiment.update", "save", ("design",), write=True),
+    "plate_preview": Tool("plate.preview", "plate.preview", ("proposal",), versioned=True),
+    "plate_apply": Tool("plate.apply", "plate.apply", ("proposal", "digest"), write=True),
+    "plate_batch": Tool("plate.batch", "plate.batch", ("batch",), write=True),
+    "plate_template": Tool("plate.template", "plate.template", ("template",), write=True),
+    "plate_templates": Tool("plate.templates", "plate.templates", (), versioned=True),
     "plate_get": Tool("plate.get", "open", ("object_id",)),
     "plate_move": Tool("plate.move", "plate.swap", ("object_id", "args"), write=True),
     "plate_design": Tool("plate.design", "plate.arrange", ("mode",), write=True),
@@ -103,7 +108,7 @@ def view(alias, result, request):
         return plate_tools.view(result, request)
     revision = result.get("revision", request.get("revision"))
     response = dict(object_id=request["id"], revision=revision, warnings=[], artifact_refs=[])
-    if alias in ('qpcr_qc', 'qpcr_analyze', 'analysis_list', 'analysis_get', 'stats_run'):
+    if alias in ('plate_preview', 'plate_templates', 'plate_template', 'qpcr_qc', 'qpcr_analyze', 'analysis_list', 'analysis_get', 'stats_run'):
         return dict(response, data=result)
     if alias.startswith(("document_", "omics_", "reference_")) or alias in ('figure_preview', 'figure_list', 'figure_create', 'figure_update', 'figure_export'):
         response["artifact_refs"] = result.get("files", [])
@@ -125,7 +130,7 @@ def view(alias, result, request):
         response["warnings"] = result["warnings"]
         if "filename" in result:
             response["artifact_refs"] = result.get("files", [result["filename"]])
-        data = {key: result[key] for key in ("rows", "total", "events", "solvent")}
+        data = {key: result[key] for key in ("rows", "total", "events", "solvent", "quality") if key in result}
     elif alias == "raw_index":
         data = result
     else:

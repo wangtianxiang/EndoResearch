@@ -101,6 +101,9 @@ MCP 的 arguments 不再传 `tool`。客户端读取 `structuredContent` 并检�
 | `project_open`、`project_get_context`、`sample_list` | 读 | 项目摘要、含设计的上下文、样本清单 |
 | `project_changes` | 读 | `after` 为事件游标，按返回的 cursor 继续 |
 | `experiment_update` | 写 | 完整 design。授权范围限已有项目 |
+| `plate_preview`、`plate_apply` | 版本读、写 | proposal，写入另需预览 digest |
+| `plate_templates`、`plate_template` | 版本读、写 | 项目模板目录，另存时提供 template |
+| `plate_batch` | 写 | batch，整批校验后写入一个修订 |
 | `plate_get` | 读 | object_id |
 | `plate_design`、`plate_lock`、`plate_move` | 写 | 分别传 mode、object_id 与 well、object_id 与 args |
 | `mix_calculate`、`mix_export` | 版本读、写 | scope、plate |
@@ -118,6 +121,18 @@ MCP 的 arguments 不再传 `tool`。客户端读取 `structuredContent` 并检�
 | `raw_index`、`history_undo` | 写 | 核验原始文件、补偿上一项目修订 |
 
 成功返回对象 ID、修订、警告和制品引用。多数结果在 `data` 中，孔板操作直接返回布局。校验失败检查 `error`、`field`、`message`、`retryable`。可信本地接口的错误结构可能不同，不要向外转发完整项目快照。
+
+### 培养板提案与确认
+
+在 [studio.py](../python/endo/studio.py) 中处理 [排板契约](../contracts/studio.schema.json)。例如在项目授权范围内调用 `plate_preview`，附带当前 expected_revision 和以下 proposal 值。
+
+```json
+{"prompt":"按浓度0、5、10 μM和时间6、24 h交叉分组，每组3个样本，2个复孔，96孔板，随机种子42，避开边缘孔"}
+```
+
+也可传入结构化参数，例如 `{"mode":"random","seed":42,"edge":true,"distribution":"separate"}`，或单独传 `{"template":"A"}`。离线语言规则在 plate_language.py 中维护。在线改写只返回待解析文字，采用单次授权和空工具范围。严禁把模型回复直接作为命令分派。展示设计、位置、notes 与 issues。用户确认且无阻断问题后，用相同项目、修订、proposal、返回的 data.digest 及新 request_id 调用 `plate_apply`。服务在写事务内重新计算并核对摘要，旧预览失效时请重新读取。摘要用于绑定方案，写授权由宿主独立检查。
+
+`plate_batch` 的 batch 例如 `{"action":"swap","sources":[0,1],"targets":[12,13]}`。位置为跨板连续的零基行优先索引。lock、unlock 仅传 sources。swap、assign 还需等长 targets。保留锁孔、边缘和复孔分布限制，禁止前端另算配比。mix_calculate 的 quality 返回库存估算与核对状态，只有单板且无警告时才会有 steps。测量数据由用户提供，校准不得外推。
 
 ### 组学矩阵和复现
 

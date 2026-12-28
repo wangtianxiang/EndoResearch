@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "template": {
+          "$ref": "project.schema.json#/properties/template"
+        },
+        "mode": {
+          "$ref": "project.schema.json#/properties/mode"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "distribution": {
+          "enum": [
+            "normal",
+            "together",
+            "separate"
+          ]
+        },
+        "edge": {
+          "type": "boolean"
+        },
+        "autoAddition": {
+          "type": "boolean"
+        },
+        "plate": {
+          "type": "string"
+        },
+        "addition": {
+          "type": "string"
+        },
+        "n": {
+          "type": "string"
+        },
+        "repeats": {
+          "type": "string"
+        },
+        "volume": {
+          "type": "string"
+        },
+        "factors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "levels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "levels"
+            ]
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "concentration": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "prefix": {
+                "type": "string"
+              },
+              "n": {
+                "type": "string"
+              },
+              "repeats": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "concentration",
+              "unit"
+            ]
+          }
+        },
+        "mix": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "compound": {
+              "type": "string"
+            },
+            "vehicle": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "string"
+            },
+            "overage": {
+              "type": "string"
+            },
+            "vehiclePct": {
+              "type": "string"
+            },
+            "mediumPct": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "string"
+            },
+            "minimum": {
+              "type": "string"
+            },
+            "inventory": {
+              "type": "string"
+            },
+            "stockLimit": {
+              "type": "string"
+            },
+            "workingLimit": {
+              "type": "string"
+            },
+            "finalLimit": {
+              "type": "string"
+            },
+            "conditions": {
+              "type": "string"
+            },
+            "tolerance": {
+              "type": "string"
+            },
+            "zeroTolerance": {
+              "type": "string"
+            },
+            "minR2": {
+              "type": "string"
+            },
+            "events": {
+              "type": "string"
+            }
+          },
+          "required": []
+        }
+      },
+      "required": [],
+      "minProperties": 1
+    },
+    "batch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "lock",
+            "unlock",
+            "swap",
+            "assign"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "required": [
+        "action",
+        "sources"
+      ]
+    },
+    "saved": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blueprint": {
+          "type": "string"
+        },
+        "saved_revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "blueprint",
+        "saved_revision"
+      ]
+    },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blueprints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "name",
+              "revision"
+            ]
+          }
+        }
+      },
+      "required": [
+        "blueprints"
+      ]
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "design": {
+          "$ref": "design.schema.json"
+        },
+        "roster": {
+          "$ref": "tool-result.schema.json#/$defs/roster"
+        },
+        "layout": {
+          "type": "object"
+        },
+        "digest": {
+          "$ref": "project.schema.json#/properties/digest"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quality": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "design",
+        "roster",
+        "layout",
+        "digest",
+        "notes",
+        "issues",
+        "quality"
+      ]
+    }
+  }
+}

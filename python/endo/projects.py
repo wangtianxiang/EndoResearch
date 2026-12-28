@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from . import documents, omics, assistant, analysis, figures, audit, mix, plate_tools, plates, tools, qpcr, preview
+from . import studio, documents, omics, assistant, analysis, figures, audit, mix, plate_tools, plates, tools, qpcr, preview
 from .design import check_shape, defaults, generate
 
 
@@ -101,7 +101,7 @@ def open_project(root, request, *, summary=False, scoped=False):
     if not path.is_file() or path.stat().st_size == 0:
         raise ValueError
     op = "open" if summary else request["op"]
-    read = op in documents.READ or op in omics.READ or op in ("assistant.history", "assistant.status") or op in figures.READ or op in analysis.READ or op in ("qpcr.plan", "qpcr.import", "open", "mix.calculate", "project.changes")
+    read = op in studio.READ or op in documents.READ or op in omics.READ or op in ("assistant.history", "assistant.status") or op in figures.READ or op in analysis.READ or op in ("qpcr.plan", "qpcr.import", "open", "mix.calculate", "project.changes")
     mode = "ro" if summary or (scoped and read) or op == "project.changes" else "rw"
     with closing(sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)) as db, db:
         db.execute("PRAGMA trusted_schema=OFF")
@@ -156,6 +156,22 @@ def open_project(root, request, *, summary=False, scoped=False):
                 return snapshot(db, key, signature)
         if type(request["revision"]) is not int or request["revision"] != revision:
             raise Conflict(current)
+        if op == "plate.templates":
+            return studio.catalog(db)
+        if op == "plate.template":
+            return studio.save(db, current, request, scoped)
+        if op in ("plate.preview", "plate.apply"):
+            try:
+                planned = studio.propose(db, current, request["proposal"])
+            except (ValueError, ArithmeticError, KeyError, TypeError) as exc:
+                message = str(exc) if isinstance(exc, ValueError) else ""
+                return plate_tools.error("INVALID_PLAN", "proposal", message or "请检查分组、板型和配液参数。")
+            if op == "plate.preview":
+                return planned
+            if not request.get("request_id") or planned["digest"] != request.get("digest"):
+                return plate_tools.error("STALE_PREVIEW", "digest", "方案已改变，请重新预览并确认。")
+            if planned["issues"]:
+                return plate_tools.error("INVALID_PLAN", "proposal", "；".join(planned["issues"]))
         if op in documents.OPS:
             return documents.dispatch(db, request, current, safe(folder / "exports"), scoped)
         if op in omics.OPS:
@@ -191,7 +207,10 @@ def open_project(root, request, *, summary=False, scoped=False):
         if op == "undo" and previous is not None:
             data = snapshot(db, key, previous)
             saved, parent = history_state(db, previous)
-        elif op in ("plate.arrange", "plate.lock", "plate.swap"):
+        elif op == "plate.apply":
+            data = dict(current, design=planned["design"])
+            saved = json.dumps(planned["layout"])
+        elif op in ("plate.batch", "plate.arrange", "plate.lock", "plate.swap"):
             data = current
             if scoped and op in ("plate.swap", "plate.lock"):
                 request = dict(request)
@@ -205,7 +224,12 @@ def open_project(root, request, *, summary=False, scoped=False):
                     args = request["args"]
                     request["source"] = plate_tools.position(layout, plate, args["from"])
                     request["target"] = plate_tools.position(layout, args.get("target_plate", plate), args["to"])
-            saved = json.dumps(plates.change(current, request))
+            try:
+                saved = json.dumps(plates.change(current, request))
+            except ValueError as exc:
+                if op != "plate.batch":
+                    raise
+                return plate_tools.error("INVALID_BATCH", "batch", str(exc) or "请检查选区与板位。")
             if signature is not None:
                 db.execute("INSERT INTO plate_moves(revision, request_id, parameters) VALUES(?,?,?)",
                            (revision + 1, request["request_id"], signature))

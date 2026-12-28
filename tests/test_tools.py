@@ -204,6 +204,13 @@ def test_contracts_and_shared_revisions(tmp_path, project, contracts):
                    bibliography='[{"title":"Demo"}]')["data"]["records"]
     assert "Demo" in send("reference_format", expected_revision=6, encoding="ris", records=records,
                           citation_style="numeric")["data"]["bibliography"]
+    proposal = {"mode": "random", "seed": 12}
+    assert send("plate_preview", expected_revision=6, proposal=proposal)["data"]["digest"]
+    send("plate_templates", expected_revision=6)
+    send("plate_template", expected_revision=6, request_id="blue", template="demo")
+    assert send("plate_apply", expected_revision=6, proposal=proposal, digest="0"*64,
+                request_id="stale")["error"] == "STALE_PREVIEW"
+    send("plate_batch", expected_revision=6, batch={"action": "lock", "sources": [99999]}, request_id="batch")
     assert seen == TOOLS.keys()
     assert send("experiment_update", expected_revision=6, request_id="draft",
                 design=dict(design, n=""))["warnings"]

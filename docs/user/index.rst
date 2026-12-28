@@ -13,6 +13,10 @@ EndoResearch 使用手册
 
    用一个合成项目练习分组、排板、数据复核和绘图。普通模式可以离线完成整个流程，无需模型账号。
 
+.. note::
+
+   新版排板助手、批量选孔和浓度核对在开发版中提供。上方 v0.1.0-alpha.2 安装包尚未包含这些功能。
+
 .. container:: routes
 
    :doc:`start`
@@ -28,7 +32,10 @@ EndoResearch 使用手册
    用自然语言提问，了解哪些操作需要批准，在哪里核对结果。
 
    :doc:`plates`
-   查看样本编号，选择或交换板孔，导出带坐标的板图。
+   让 Agent 生成多因素方案，核对样本与孔位，批量调整并导出板图。
+
+   :doc:`formulation`
+   查看库存余额、溶解度和实测浓度，打印单板操作清单。
 
    :doc:`qpcr`
    导入示例文件，检查列映射、异常标记和归一化结果。
@@ -60,6 +67,7 @@ EndoResearch 使用手册
    报告与论文 <reports>
    文献与投稿 <literature>
    板孔设计 <plates>
+   配液与浓度核对 <formulation>
    qPCR <qpcr>
    组学分析 <omics>
    统计与绘图 <statistics>

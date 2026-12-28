@@ -56,6 +56,9 @@
             { "$ref": "#/$defs/summary" },
             { "$ref": "#/$defs/changes" },
             { "$ref": "#/$defs/roster" },
+            {"$ref": "studio.schema.json#/$defs/preview"},
+            {"$ref": "studio.schema.json#/$defs/saved"},
+            {"$ref": "studio.schema.json#/$defs/catalog"},
             { "$ref": "#/$defs/mix" },
             { "$ref": "#/$defs/index" }
           ]
@@ -122,6 +125,7 @@
       "properties": {
         "total": { "type": "string" }, "solvent": { "type": "string" },
         "events": { "type": "integer", "minimum": 1 },
+        "quality": {"type": "object", "additionalProperties": false, "required": ["inventory", "demand", "remaining", "status", "curve", "steps"], "properties": {"inventory": {"type": "string"}, "demand": {"type": "string"}, "remaining": {"type": "string"}, "status": {"enum": ["review", "ready"]}, "curve": {"type": "string"}, "steps": {"$ref": "#/$defs/strings"}}},
         "rows": {
           "type": "array",
           "items": {
@@ -129,6 +133,8 @@
             "required": ["label", "count", "target", "required", "stock", "diluent", "addition", "medium"],
             "properties": {
               "label": { "type": "string" }, "count": { "$ref": "#/$defs/count" },
+              "observed": {"type": "string"},
+              "deviation": {"type": "string"},
               "target": { "type": "string" }, "required": { "type": "string" },
               "stock": { "type": "string" }, "diluent": { "type": "string" },
               "addition": { "type": "string" }, "medium": { "type": "string" }

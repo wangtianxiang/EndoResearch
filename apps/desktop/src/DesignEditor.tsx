@@ -2,8 +2,9 @@ import type { QpcrConfig } from "./Qpcr";
 import { MixFields, type Mix } from "./Mix";
 import { Plus, Trash2 } from "lucide-react";
 
-type Group = { id: string; label: string; concentration: string; unit: string };
+type Group = { n?: string; repeats?: string; prefix?: string; conditions?: Record<string, string>; id: string; label: string; concentration: string; unit: string };
 export type Design = {
+  plan?: { seed: number; edge: boolean; distribution: "normal" | "separate" | "together" };
   qpcr: QpcrConfig; mix: Mix; source: string; period: string; batch: string; n: string; repeats: string;
   plate: string; volume: string; addition: string; groups: Group[];
 };
@@ -25,7 +26,7 @@ export function DesignEditor({ design, roster, disabled, change }: Props) {
   const replace = (group: Group) => change({
     ...design, groups: groups.map(g => g.id === group.id ? group : g),
   });
-  const field = (key: Exclude<keyof Design, "groups" | "plate" | "mix" | "qpcr">, label: string, hint = "") =>
+  const field = (key: Exclude<keyof Design, "groups" | "plate" | "mix" | "qpcr" | "plan">, label: string, hint = "") =>
     <label>{label}
       <input value={design[key]} maxLength={100} placeholder={hint}
         onChange={e => change({ ...design, [key]: e.target.value })} />
@@ -71,6 +72,19 @@ export function DesignEditor({ design, roster, disabled, change }: Props) {
           onClick={() => change({ ...design, groups: groups.filter(g => g.id !== group.id) })}><Trash2 /></button>
       </div>;
     })}
+    <details className="overrides">
+      <summary>分组独立设置 · 样本数、复孔与前缀</summary>
+      <small>留空使用全局默认值。前缀最长 12 字，各组不能相同。</small>
+      {groups.map((group, i) => <div key={group.id}>
+        <strong>{group.label}</strong>
+        <div className="parameters">{(["n","repeats","prefix"] as const).map((key,j) =>
+          <label key={key}>{["样本数","复孔","前缀"][j]}
+            <input aria-label={`第 ${i+1} 组${["样本数","复孔","前缀"][j]}`}
+              placeholder={key === "prefix" ? "G"+(i+1) : design[key]} value={group[key] ?? ""}
+              onChange={e => replace({ ...group, [key]: e.target.value })} />
+          </label>)}</div>
+      </div>)}
+    </details>
     <small>每个技术重复占用一个孔，不计入独立样本数。更改单位不会自动换算数值。</small>
     {!roster ? <p>保存后自动更新样本清单</p> : roster.errors.length ?
       <ul role="alert">{roster.errors.map(message => <li key={message}>{message}</li>)}</ul> :

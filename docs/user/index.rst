@@ -3,9 +3,9 @@ EndoResearch 使用手册
 
 .. container:: download-windows
 
-   `下载 Windows 64 位安装包 <https://github.com/wangtianxiang/EndoResearch/releases/download/v0.1.0-alpha.2/EndoResearch-Windows-x64-setup.exe>`_
+   `前往 GitHub 发布页查看 v0.1.0-alpha.2 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.2>`_
 
-   `v0.1.0-alpha.2 <https://github.com/wangtianxiang/EndoResearch/releases/tag/v0.1.0-alpha.2>`_ · 未签名测试版 · `查看所有版本 <https://github.com/wangtianxiang/EndoResearch/releases>`_
+   Windows 64 位 · 未签名测试版 · :doc:`安全与校验 <security>` · :doc:`privacy`
 
 .. container:: intro
 
@@ -64,3 +64,5 @@ EndoResearch 使用手册
    组学分析 <omics>
    统计与绘图 <statistics>
    帮助 <help>
+   安全与校验 <security>
+   隐私政策 <privacy>
